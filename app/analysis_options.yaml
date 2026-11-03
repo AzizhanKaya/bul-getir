@@ -1,0 +1,20 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+  errors:
+    # material_ui geçişi: flutter_map ve qr_flutter hâlâ package:flutter/material.dart
+    # kullandığı için MaterialUiCompatibilityBridge bilinçli olarak kullanılıyor.
+    deprecated_member_use: ignore
+
+linter:
+  rules:
+    prefer_initializing_formals: false
+    prefer_single_quotes: true
+    prefer_const_constructors: true
+    avoid_print: true
+    use_build_context_synchronously: true
+    unawaited_futures: false
