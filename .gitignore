@@ -8,3 +8,6 @@ firebase-export-*/
 node_modules/
 functions/lib/
 .DS_Store
+
+# Claude Code çalışma ağaçları
+.claude/worktrees/
