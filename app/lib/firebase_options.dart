@@ -20,17 +20,17 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'demo-api-key',
-    appId: '1:000000000000:android:0000000000000000',
-    messagingSenderId: '000000000000',
+    apiKey: 'AIzaSyDemoBulGetirEmulatorOnly000000000',
+    appId: '1:123456789012:android:0123456789abcdef012345',
+    messagingSenderId: '123456789012',
     projectId: 'demo-bul-getir',
     storageBucket: 'demo-bul-getir.appspot.com',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'demo-api-key',
-    appId: '1:000000000000:ios:0000000000000000',
-    messagingSenderId: '000000000000',
+    apiKey: 'AIzaSyDemoBulGetirEmulatorOnly000000000',
+    appId: '1:123456789012:ios:0123456789abcdef012345',
+    messagingSenderId: '123456789012',
     projectId: 'demo-bul-getir',
     storageBucket: 'demo-bul-getir.appspot.com',
     iosBundleId: 'com.azizhankaya.bulGetir',
