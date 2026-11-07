@@ -185,10 +185,14 @@ class TestHarness {
     required String location,
     required Map<String, Widget Function()> screens,
     ThemeData? theme,
+    Size size = const Size(390, 844),
+    double textScale = 1,
   }) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.physicalSize = size * 3;
     tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     final router = GoRouter(
       initialLocation: location,

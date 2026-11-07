@@ -11,6 +11,7 @@ Finder _field(String label) => find.widgetWithText(TextFormField, label);
 Future<void> _tapButton(WidgetTester tester, String label) async {
   final button = find.widgetWithText(FilledButton, label);
   await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
   await tester.tap(button);
   await tester.pump();
 }
@@ -64,6 +65,17 @@ void main() {
       await tester.pump();
       expect(find.byTooltip('Şifreyi gizle'), findsOneWidget);
     });
+
+    testWidgets('küçük ekranda ve büyük yazıda taşma olmaz', (tester) async {
+      final h = TestHarness(auth: FakeAuthController());
+      await h.pump(tester,
+          location: '/login',
+          screens: {'/login': () => const LoginScreen()},
+          size: const Size(320, 568),
+          textScale: 1.4);
+      await _tapButton(tester, 'Giriş yap');
+      expect(find.text('E-posta gerekli'), findsOneWidget);
+      });
 
     testWidgets('kayıt ve şifre sıfırlama bağlantıları', (tester) async {
       final h = TestHarness(auth: FakeAuthController());
