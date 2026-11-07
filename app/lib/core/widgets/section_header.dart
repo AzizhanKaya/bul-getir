@@ -17,7 +17,7 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(title.toUpperCase(),
+            child: Text(title.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase(),
                 style: theme.textTheme.labelSmall?.copyWith(
                     letterSpacing: 0.8, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant)),
           ),
