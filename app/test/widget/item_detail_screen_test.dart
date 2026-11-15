@@ -1,0 +1,162 @@
+import 'package:bul_getir/core/theme/app_theme.dart';
+import 'package:bul_getir/data/models/item.dart';
+import 'package:bul_getir/data/repositories/chat_repository.dart';
+import 'package:bul_getir/features/items/item_detail_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../helpers/test_env.dart';
+
+class _FakeChat implements ChatRepository {
+  _FakeChat({this.fail = false});
+  final bool fail;
+  String? openedWith;
+
+  @override
+  Future<String> openConversation({
+    required String subjectId,
+    required String subjectType,
+    required String subjectTitle,
+    required String otherUserId,
+    required String otherUserName,
+  }) async {
+    if (fail) throw StateError('çevrimdışı');
+    openedWith = '$subjectType:$subjectId:$otherUserId';
+    return 'c1';
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  late TestEnv env;
+
+  setUpAll(() => initializeDateFormatting('tr_TR'));
+  setUp(() async => env = await TestEnv.create());
+  tearDown(() => env.dispose());
+
+  Future<void> pumpDetail(WidgetTester tester, String id, {ChatRepository? chat}) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final router = GoRouter(
+      initialLocation: '/start',
+      routes: [
+        GoRoute(
+          path: '/start',
+          builder: (_, _) => Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: TextButton(onPressed: () => context.push('/items/$id'), child: const Text('Aç')),
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/items/:id',
+          builder: (_, state) => ItemDetailScreen(itemId: state.pathParameters['id']!),
+          routes: [
+            GoRoute(path: 'edit', builder: (_, _) => const Scaffold(body: Text('Düzenleme ekranı'))),
+          ],
+        ),
+        GoRoute(
+          path: '/chats/:id',
+          builder: (_, state) => Scaffold(body: Text('Sohbet ${state.pathParameters['id']}')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MultiProvider(
+      providers: env.providers(extra: [Provider<ChatRepository>.value(value: chat ?? _FakeChat())]),
+      child: MaterialApp.router(theme: AppTheme.light(), darkTheme: AppTheme.dark(), routerConfig: router),
+    ));
+    await tester.tap(find.text('Aç'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('başkasının ilanı: bilgiler, favori ve mesaj', (tester) async {
+    await env.dao.upsert(testItem('a', owner: 'u2', ownerName: 'Mehmet Demir', location: 'Yemekhane',
+        description: 'Kahverengi deri cüzdan.'));
+    final chat = _FakeChat();
+    await pumpDetail(tester, 'a', chat: chat);
+
+    expect(find.text('Siyah cüzdan'), findsWidgets);
+    expect(find.text('Cüzdan'), findsOneWidget);
+    expect(find.text('Yemekhane'), findsOneWidget);
+    expect(find.text('Kaybolduğu tarih'), findsOneWidget);
+    expect(find.textContaining('Mehmet Demir'), findsOneWidget);
+    expect(find.text('Kahverengi deri cüzdan.'), findsOneWidget);
+    expect(find.text('Teslim edildi olarak işaretle'), findsNothing);
+
+    await tester.tap(find.byTooltip('Favorilere ekle'));
+    await tester.pumpAndSettle();
+    expect(await env.dao.isFavorite('u1', 'a'), isTrue);
+    expect(find.byTooltip('Favorilerden çıkar'), findsOneWidget);
+
+    await tester.tap(find.text('Mesaj gönder'));
+    await tester.pumpAndSettle();
+    expect(chat.openedWith, 'item:a:u2');
+    expect(find.text('Sohbet c1'), findsOneWidget);
+  });
+
+  testWidgets('sohbet açılamazsa uyarı gösterilir', (tester) async {
+    await env.dao.upsert(testItem('a', owner: 'u2'));
+    await pumpDetail(tester, 'a', chat: _FakeChat(fail: true));
+    await tester.tap(find.text('Mesaj gönder'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sohbet açılamadı'), findsOneWidget);
+  });
+
+  testWidgets('sahibi ilanı teslim edildi olarak işaretleyip yeniden açar', (tester) async {
+    await env.dao.upsert(testItem('a', sync: SyncStatus.pending));
+    await pumpDetail(tester, 'a');
+
+    expect(find.text('Mesaj gönder'), findsNothing);
+    expect(find.textContaining('Eşitleme bekliyor'), findsOneWidget);
+    await tester.tap(find.text('Teslim edildi olarak işaretle'));
+    await tester.pumpAndSettle();
+    expect((await env.dao.getById('a'))!.status, ItemStatus.resolved);
+    expect(find.text('Yeniden aç'), findsOneWidget);
+
+    await tester.tap(find.text('Yeniden aç'));
+    await tester.pumpAndSettle();
+    expect((await env.dao.getById('a'))!.status, ItemStatus.open);
+  });
+
+  testWidgets('sahibi ilanı onaylayarak siler', (tester) async {
+    await env.dao.upsert(testItem('a'));
+    await pumpDetail(tester, 'a');
+
+    await tester.tap(find.byTooltip('Diğer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sil'));
+    await tester.pumpAndSettle();
+    expect(find.text('İlan silinsin mi?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sil'));
+    await tester.pumpAndSettle();
+
+    expect((await env.dao.getById('a'))!.isDeleted, isTrue);
+    expect(find.text('Aç'), findsOneWidget);
+    expect(find.text('İlan silindi'), findsOneWidget);
+  });
+
+  testWidgets('benzer ilanlar yüzdeyle listelenir', (tester) async {
+    await env.dao.upsert(testItem('a', title: 'Siyah cüzdan'));
+    await env.dao.upsert(testItem('b', type: ItemType.found, owner: 'u2', title: 'Siyah cüzdan bulundu'));
+    await pumpDetail(tester, 'a');
+
+    await tester.scrollUntilVisible(find.textContaining('benzer ·'), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('BENZER İLANLAR'), findsOneWidget);
+    expect(find.text('Siyah cüzdan bulundu'), findsOneWidget);
+  });
+
+  testWidgets('olmayan ilan için bulunamadı gösterilir', (tester) async {
+    await pumpDetail(tester, 'yok');
+    expect(find.text('İlan bulunamadı'), findsOneWidget);
+  });
+}

@@ -1,62 +1,21 @@
-import 'dart:io';
-
 import 'package:bul_getir/core/theme/app_theme.dart';
-import 'package:bul_getir/data/local/app_database.dart';
 import 'package:bul_getir/data/local/item_dao.dart';
-import 'package:bul_getir/data/local/local_photo_store.dart';
 import 'package:bul_getir/data/models/item.dart';
-import 'package:bul_getir/data/repositories/auth_controller.dart';
-import 'package:bul_getir/data/repositories/item_repository.dart';
-import 'package:bul_getir/data/sync/sync_service.dart';
 import 'package:bul_getir/features/items/item_form_screen.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-/// Firebase'e hiç dokunulmayan testler için boş sahte nesneler.
-class _FakeAuth implements FirebaseAuth {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeFirestore implements FirebaseFirestore {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import '../helpers/test_env.dart';
 
 void main() {
-  late AppDatabase db;
-  late ItemDao dao;
-  late LocalPhotoStore photos;
-  late ItemRepository repo;
-  late SyncService sync;
-  late AuthController auth;
-  late Directory tmp;
+  late TestEnv env;
 
-  setUpAll(() async {
-    sqfliteFfiInit();
-    await initializeDateFormatting('tr_TR');
-  });
-
-  setUp(() async {
-    db = await AppDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfiNoIsolate);
-    dao = ItemDao(db);
-    tmp = await Directory.systemTemp.createTemp('bulgetir_form_test');
-    photos = await LocalPhotoStore.create(rootOverride: tmp.path);
-    sync = LocalOnlySyncService();
-    auth = AuthController(auth: _FakeAuth(), firestore: _FakeFirestore(), db: db);
-    repo = ItemRepository(dao: dao, sync: sync, auth: auth, photos: photos);
-  });
-
-  tearDown(() async {
-    await db.close();
-    await tmp.delete(recursive: true);
-  });
+  setUpAll(() => initializeDateFormatting('tr_TR'));
+  setUp(() async => env = await TestEnv.create());
+  tearDown(() => env.dispose());
 
   Future<void> pumpForm(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
@@ -91,12 +50,7 @@ void main() {
     );
 
     await tester.pumpWidget(MultiProvider(
-      providers: [
-        Provider<ItemRepository>.value(value: repo),
-        Provider<SyncService>.value(value: sync),
-        Provider<LocalPhotoStore>.value(value: photos),
-        ChangeNotifierProvider<AuthController>.value(value: auth),
-      ],
+      providers: env.providers(),
       child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
     ));
     await tester.tap(find.text('Yeni ilan aç'));
@@ -110,7 +64,7 @@ void main() {
 
     expect(find.text('Başlık gerekli'), findsOneWidget);
     expect(find.text('Kategori seçin'), findsOneWidget);
-    expect(await dao.getById('x'), isNull);
+    expect(await env.dao.query(const ItemQuery()), isEmpty);
     expect(find.byType(ItemFormScreen), findsOneWidget);
   });
 
@@ -125,7 +79,7 @@ void main() {
     await tester.tap(find.text('Yayınla'));
     await tester.pumpAndSettle();
 
-    final saved = await dao.query(const ItemQuery());
+    final saved = await env.dao.query(const ItemQuery());
     expect(saved, hasLength(1));
     final item = saved.single;
     expect(item.title, 'Siyah cüzdan');
@@ -135,6 +89,8 @@ void main() {
     expect(item.hasLocation, isTrue);
     expect(item.isDraft, isFalse);
     expect(item.syncStatus, SyncStatus.pending);
+    expect(item.ownerId, 'u1');
+    expect(item.ownerName, 'Ayşe Yılmaz');
     expect(find.text('Detay ${item.id}'), findsOneWidget);
     expect(find.text('İlan kaydedildi. İnternet gelince yayınlanacak.'), findsOneWidget);
   });
@@ -153,7 +109,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Yeni ilan aç'), findsOneWidget);
-    final drafts = await dao.drafts('');
+    final drafts = await env.dao.drafts('u1');
     expect(drafts, hasLength(1));
     expect(drafts.single.title, 'Mavi şemsiye');
     expect(drafts.single.type, ItemType.found);
