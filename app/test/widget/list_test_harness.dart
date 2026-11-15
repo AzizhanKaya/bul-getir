@@ -47,7 +47,16 @@ class ListHarness {
         }
       });
 
-  Future<void> pump(WidgetTester tester, Widget screen, {ThemeMode mode = ThemeMode.light}) async {
+  /// Varsayılan olarak küçük bir Android telefon boyutunda (360×740) çizer.
+  Future<void> pump(
+    WidgetTester tester,
+    Widget screen, {
+    ThemeMode mode = ThemeMode.light,
+    Size size = const Size(360, 740),
+  }) async {
+    tester.view.physicalSize = size * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     final router = GoRouter(
       initialLocation: '/screen',
       routes: [
@@ -78,8 +87,8 @@ class ListHarness {
 
   /// SQLite (ffi) gerçek zamanlı çalıştığı için akışların yayınlamasını bekler.
   static Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 4; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
       await tester.pump();
     }
   }
