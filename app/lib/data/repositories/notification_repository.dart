@@ -54,7 +54,11 @@ class NotificationRepository {
   bool _permissionAsked = false;
   int _generation = 0;
   bool _inboxPrimed = false;
+  bool _sessionActive = false;
   String? _fcmToken;
+
+  /// Gelen kutusu anlık görüntüleri sırayla işlenir.
+  Future<void> _inboxQueue = Future<void>.value();
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _inboxSub;
   StreamSubscription<RemoteMessage>? _foregroundSub;
@@ -146,15 +150,19 @@ class NotificationRepository {
 
   /// Oturum açılınca: gelen kutusunu dinler, FCM jetonunu kaydeder.
   Future<void> start(String uid) async {
-    await stop();
+    await _cancelListeners();
     final gen = ++_generation;
     _inboxPrimed = false;
+    _sessionActive = true;
 
     _inboxSub = _inbox(uid)
         .orderBy('createdAt', descending: true)
         .limit(_inboxLimit)
         .snapshots()
-        .listen((snap) => _onInbox(snap, gen),
+        .listen(
+            (snap) => _inboxQueue = _inboxQueue
+                .then((_) => _onInbox(snap, gen))
+                .catchError((Object e) => debugPrint('Gelen kutusu işlenemedi: $e')),
             onError: (Object e) => debugPrint('Gelen kutusu dinlenemedi: $e'));
 
     try {
@@ -168,20 +176,13 @@ class NotificationRepository {
     unawaited(_setupPush(uid, gen));
   }
 
+  /// Oturum kapanınca: dinleyicileri durdurur, ekrandaki bildirimleri
+  /// kaldırır ve FCM jetonunu geçersiz kılar (bu cihaza o kullanıcı için
+  /// push gelmesin).
   Future<void> stop() async {
-    _generation++;
-    _inboxPrimed = false;
-    await _inboxSub?.cancel();
-    await _foregroundSub?.cancel();
-    await _openedSub?.cancel();
-    await _tokenRefreshSub?.cancel();
-    _inboxSub = null;
-    _foregroundSub = null;
-    _openedSub = null;
-    _tokenRefreshSub = null;
-
-    // Oturumu kapanan kullanıcının bildirimleri ekranda kalmasın; jeton
-    // geçersiz kılınır ki bu cihaza o kullanıcı için push gelmesin.
+    await _cancelListeners();
+    if (!_sessionActive) return;
+    _sessionActive = false;
     if (_initialized) {
       try {
         await _plugin.cancelAll();
@@ -195,6 +196,19 @@ class NotificationRepository {
         debugPrint('FCM jetonu silinemedi: $e');
       }
     }
+  }
+
+  Future<void> _cancelListeners() async {
+    _generation++;
+    _inboxPrimed = false;
+    await _inboxSub?.cancel();
+    await _foregroundSub?.cancel();
+    await _openedSub?.cancel();
+    await _tokenRefreshSub?.cancel();
+    _inboxSub = null;
+    _foregroundSub = null;
+    _openedSub = null;
+    _tokenRefreshSub = null;
   }
 
   Future<void> _setupPush(String uid, int gen) async {

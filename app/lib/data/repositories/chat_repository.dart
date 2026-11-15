@@ -65,6 +65,9 @@ class ChatRepository {
 
   int _generation = 0;
   bool _primed = false;
+
+  /// Sohbet anlık görüntüleri sırayla işlenir (bildirim kararı tutarlı olsun).
+  Future<void> _queue = Future<void>.value();
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _conversationsSub;
 
   /// Sohbet başına bilinen son mesaj zamanı (bildirim kararı için).
@@ -91,7 +94,10 @@ class ChatRepository {
         .orderBy('lastMessageAt', descending: true)
         .limit(100)
         .snapshots()
-        .listen((snap) => _onConversations(snap, uid, gen),
+        .listen(
+            (snap) => _queue = _queue
+                .then((_) => _onConversations(snap, uid, gen))
+                .catchError((Object e) => debugPrint('Sohbetler işlenemedi: $e')),
             onError: (Object e) => debugPrint('Sohbetler dinlenemedi: $e'));
     unawaited(_retryPending(includeFailed: true));
   }
