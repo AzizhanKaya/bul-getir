@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-bul-getir"
+    "default": "bul-getir-app",
+    "demo": "demo-bul-getir"
   }
 }

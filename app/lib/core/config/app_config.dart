@@ -5,8 +5,10 @@ import 'package:latlong2/latlong.dart';
 /// Derleme zamanı bayrakları `--dart-define` ile verilir:
 /// * `USE_EMULATOR=true`  → Firebase Emulator Suite'e bağlanır (yerel test).
 /// * `EMULATOR_HOST=...`  → Emülatör adresi (varsayılan `localhost`).
-/// * `USE_STORAGE=false`  → Fotoğrafları Cloud Storage yerine Firestore'da
-///   sıkıştırılmış olarak saklar (Spark planı için).
+/// * `USE_STORAGE=true`   → Fotoğrafları Cloud Storage'a yükler. Varsayılan
+///   olarak yalnızca emülatörde açıktır; ücretsiz Spark planında Storage
+///   kovası açılamadığı için gerçek projede fotoğraflar sıkıştırılıp
+///   Firestore'da saklanır.
 class AppConfig {
   AppConfig._();
 
@@ -18,7 +20,7 @@ class AppConfig {
   static const String emulatorHost =
       String.fromEnvironment('EMULATOR_HOST', defaultValue: 'localhost');
   static const bool useCloudStorage =
-      bool.fromEnvironment('USE_STORAGE', defaultValue: true);
+      bool.fromEnvironment('USE_STORAGE', defaultValue: useEmulator);
 
   /// Kampüs merkezi (İÜC Avcılar Kampüsü). Harita varsayılan olarak buraya açılır.
   static const LatLng campusCenter = LatLng(40.9903, 28.7276);

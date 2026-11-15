@@ -18,7 +18,9 @@ Future<void> main() async {
   await initializeDateFormatting('tr_TR');
   Intl.defaultLocale = 'tr_TR';
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await Firebase.initializeApp(
+    options: AppConfig.useEmulator ? DefaultFirebaseOptions.emulator : DefaultFirebaseOptions.currentPlatform,
+  );
   await _configureFirebase();
 
   final services = await AppServices.create();
@@ -30,8 +32,7 @@ Future<void> main() async {
 /// Uygulama SQLite'ı kendi önbelleği olarak kullandığı için Firestore'un
 /// çevrimdışı kalıcılığı kapatılır; tek doğru kaynak SQLite + sunucudur.
 Future<void> _configureFirebase() async {
-  final useEmulator = AppConfig.useEmulator || DefaultFirebaseOptions.isPlaceholder;
-  if (useEmulator) {
+  if (AppConfig.useEmulator) {
     final host = AppConfig.emulatorHost;
     debugPrint('Firebase Emulator Suite kullanılıyor ($host)');
     await FirebaseAuth.instance.useAuthEmulator(host, 9099);
