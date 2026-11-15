@@ -16,6 +16,7 @@ import 'data/repositories/auth_controller.dart';
 import 'data/repositories/chat_repository.dart';
 import 'data/repositories/item_repository.dart';
 import 'data/repositories/notification_repository.dart';
+import 'data/repositories/report_repository.dart';
 import 'data/repositories/settings_controller.dart';
 import 'data/repositories/tag_repository.dart';
 import 'data/sync/firestore_sync_service.dart';
@@ -37,6 +38,7 @@ class AppServices {
     required this.chat,
     required this.tags,
     required this.matches,
+    required this.reports,
   });
 
   final AppDatabase db;
@@ -50,6 +52,7 @@ class AppServices {
   final ChatRepository chat;
   final TagRepository tags;
   final MatchService matches;
+  final ReportRepository reports;
 
   String? _sessionUid;
 
@@ -74,6 +77,7 @@ class AppServices {
     final tags = TagRepository(
         firestore: firestore, db: db, auth: auth, chat: chat, notifications: notifications);
     final matches = MatchService(firestore: firestore, sync: sync, notifications: notifications, auth: auth);
+    final reports = ReportRepository(firestore: firestore, auth: auth);
 
     final services = AppServices._(
       db: db,
@@ -87,6 +91,7 @@ class AppServices {
       chat: chat,
       tags: tags,
       matches: matches,
+      reports: reports,
     );
 
     await settings.load();
@@ -107,6 +112,7 @@ class AppServices {
         Provider<ChatRepository>.value(value: chat),
         Provider<TagRepository>.value(value: tags),
         Provider<MatchService>.value(value: matches),
+        Provider<ReportRepository>.value(value: reports),
         ChangeNotifierProvider<AuthController>.value(value: auth),
         ChangeNotifierProvider<SettingsController>.value(value: settings),
       ];

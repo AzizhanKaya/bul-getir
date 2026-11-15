@@ -1,6 +1,7 @@
 import 'package:bul_getir/core/theme/app_theme.dart';
 import 'package:bul_getir/data/models/item.dart';
 import 'package:bul_getir/data/repositories/chat_repository.dart';
+import 'package:bul_getir/data/repositories/report_repository.dart';
 import 'package:bul_getir/features/items/item_detail_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -32,6 +33,21 @@ class _FakeChat implements ChatRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _FakeReports implements ReportRepository {
+  _FakeReports({this.error});
+  final ReportException? error;
+  final List<String> sent = [];
+
+  @override
+  Future<void> reportItem({required String itemId, required String reason, String note = ''}) async {
+    if (error != null) throw error!;
+    sent.add('$itemId:$reason:$note');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   late TestEnv env;
 
@@ -39,7 +55,7 @@ void main() {
   setUp(() async => env = await TestEnv.create());
   tearDown(() => env.dispose());
 
-  Future<void> pumpDetail(WidgetTester tester, String id, {ChatRepository? chat}) async {
+  Future<void> pumpDetail(WidgetTester tester, String id, {ChatRepository? chat, ReportRepository? reports}) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -71,7 +87,10 @@ void main() {
       ],
     );
     await tester.pumpWidget(MultiProvider(
-      providers: env.providers(extra: [Provider<ChatRepository>.value(value: chat ?? _FakeChat())]),
+      providers: env.providers(extra: [
+        Provider<ChatRepository>.value(value: chat ?? _FakeChat()),
+        Provider<ReportRepository>.value(value: reports ?? _FakeReports()),
+      ]),
       child: MaterialApp.router(theme: AppTheme.light(), darkTheme: AppTheme.dark(), routerConfig: router),
     ));
     await tester.tap(find.text('Aç'));
@@ -158,5 +177,61 @@ void main() {
   testWidgets('olmayan ilan için bulunamadı gösterilir', (tester) async {
     await pumpDetail(tester, 'yok');
     expect(find.text('İlan bulunamadı'), findsOneWidget);
+  });
+
+  testWidgets('başkasının ilanı şikâyet edilir', (tester) async {
+    await env.dao.upsert(testItem('a', owner: 'u2'));
+    final reports = _FakeReports();
+    await pumpDetail(tester, 'a', reports: reports);
+
+    await tester.tap(find.byTooltip('Diğer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Şikâyet et'));
+    await tester.pumpAndSettle();
+    expect(find.text('İlanı şikâyet et'), findsOneWidget);
+
+    // "Diğer" seçilince açıklama zorunlu.
+    await tester.tap(find.text('Diğer'));
+    await tester.pump();
+    await tester.tap(find.text('Gönder'));
+    await tester.pump();
+    expect(find.textContaining('kısa bir açıklama'), findsOneWidget);
+    expect(reports.sent, isEmpty);
+
+    await tester.tap(find.text('Sahte ilan'));
+    await tester.enterText(find.byType(TextField), 'Aynı ilan tekrar açılmış');
+    await tester.pump();
+    await tester.tap(find.text('Gönder'));
+    await tester.pumpAndSettle();
+
+    expect(reports.sent, ['a:fake:Aynı ilan tekrar açılmış']);
+    expect(find.text('İlanı şikâyet et'), findsNothing);
+    expect(find.text('Şikâyetiniz alındı. Teşekkürler.'), findsOneWidget);
+  });
+
+  testWidgets('şikâyet gönderilemezse sayfada hata kalır', (tester) async {
+    await env.dao.upsert(testItem('a', owner: 'u2'));
+    await pumpDetail(tester, 'a', reports: _FakeReports(error: const ReportException('Bağlantı yok.')));
+
+    await tester.tap(find.byTooltip('Diğer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Şikâyet et'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Uygunsuz içerik'));
+    await tester.pump();
+    await tester.tap(find.text('Gönder'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('İlanı şikâyet et'), findsOneWidget);
+    expect(find.text('Bağlantı yok.'), findsOneWidget);
+  });
+
+  testWidgets('sahibi kendi ilanını şikâyet edemez', (tester) async {
+    await env.dao.upsert(testItem('a'));
+    await pumpDetail(tester, 'a');
+    await tester.tap(find.byTooltip('Diğer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Şikâyet et'), findsNothing);
+    expect(find.text('Düzenle'), findsOneWidget);
   });
 }

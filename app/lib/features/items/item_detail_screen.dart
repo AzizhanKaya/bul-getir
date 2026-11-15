@@ -19,11 +19,13 @@ import '../../data/models/item.dart';
 import '../../data/repositories/auth_controller.dart';
 import '../../data/repositories/chat_repository.dart';
 import '../../data/repositories/item_repository.dart';
+import '../../data/repositories/report_repository.dart';
 import '../matching/matcher.dart';
 import 'item_form_rules.dart';
 import 'item_texts.dart';
 import 'widgets/mini_map.dart';
 import 'widgets/photo_viewer.dart';
+import 'widgets/report_sheet.dart';
 
 /// İlan detayı. SQLite'taki kaydı canlı izler; yerelde yoksa sunucudan getirir.
 class ItemDetailScreen extends StatefulWidget {
@@ -35,7 +37,7 @@ class ItemDetailScreen extends StatefulWidget {
   State<ItemDetailScreen> createState() => _ItemDetailScreenState();
 }
 
-enum _MenuAction { edit, delete }
+enum _MenuAction { edit, delete, report }
 
 class _ItemDetailScreenState extends State<ItemDetailScreen> {
   late final ItemRepository _repo = context.read<ItemRepository>();
@@ -269,6 +271,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     }
   }
 
+  Future<void> _report(Item item) async {
+    final reports = context.read<ReportRepository>();
+    final sent = await ReportSheet.show(
+      context,
+      onSubmit: (reason, note) => reports.reportItem(itemId: item.id, reason: reason.value, note: note),
+    );
+    if (sent == true) _snack('Şikâyetiniz alındı. Teşekkürler.');
+  }
+
   void _openMap(Item item) {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => ItemLocationPage(
@@ -383,7 +394,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             onPressed: () => _share(item, buttonContext),
           ),
         ),
-      if (isOwner)
+      if (isOwner || !item.isDraft)
         MenuAnchor(
           builder: (context, controller, _) => _RoundIconButton(
             icon: Icons.more_vert_rounded,
@@ -391,16 +402,23 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             onPressed: () => controller.isOpen ? controller.close() : controller.open(),
           ),
           menuChildren: [
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.edit_outlined),
-              onPressed: () => _onMenu(_MenuAction.edit, item),
-              child: const Text('Düzenle'),
-            ),
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-              onPressed: () => _onMenu(_MenuAction.delete, item),
-              child: const Text('Sil', style: TextStyle(color: AppColors.danger)),
-            ),
+            if (isOwner) ...[
+              MenuItemButton(
+                leadingIcon: const Icon(Icons.edit_outlined),
+                onPressed: () => _onMenu(_MenuAction.edit, item),
+                child: const Text('Düzenle'),
+              ),
+              MenuItemButton(
+                leadingIcon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+                onPressed: () => _onMenu(_MenuAction.delete, item),
+                child: const Text('Sil', style: TextStyle(color: AppColors.danger)),
+              ),
+            ] else
+              MenuItemButton(
+                leadingIcon: const Icon(Icons.flag_outlined),
+                onPressed: () => _onMenu(_MenuAction.report, item),
+                child: const Text('Şikâyet et'),
+              ),
           ],
         ),
       const SizedBox(width: Gap.sm),
@@ -413,6 +431,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         context.push('/items/${item.id}/edit');
       case _MenuAction.delete:
         _confirmDelete(item);
+      case _MenuAction.report:
+        _report(item);
     }
   }
 
