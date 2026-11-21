@@ -525,7 +525,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           if (item.isOpen && !item.isDraft) ...[
             SectionHeader(
               // SectionHeader büyük harfe çevirir; Türkçe "İ" için baştan büyük yazılır.
-              'BENZER İLANLAR',
+              'Benzer ilanlar',
               padding: const EdgeInsets.fromLTRB(0, Gap.xl, 0, Gap.sm),
               action: Text(
                 item.type == ItemType.lost ? 'Bulunan eşyalar' : 'Kayıp ilanları',
