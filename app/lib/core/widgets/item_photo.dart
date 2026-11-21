@@ -61,7 +61,7 @@ class ItemPhoto extends StatelessWidget {
       color: AppColors.softForType(item.type, b),
       alignment: Alignment.center,
       child: Icon(
-        Category.byId(item.category).icon,
+        Category.iconForItem(item),
         size: iconSize ?? (size != null ? size! * 0.42 : 40),
         color: AppColors.forType(item.type).withValues(alpha: loading ? 0.35 : 0.85),
       ),

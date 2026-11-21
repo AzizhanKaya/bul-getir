@@ -15,7 +15,7 @@ void main() {
 
   test('120 m içindeki en yakın yer seçilir', () {
     // Kütüphanenin ~30 m kuzeyi
-    final r = LocationUtils.nearestPlace(const LatLng(40.99117, 28.7268));
+    final r = LocationUtils.nearestPlace(const LatLng(40.98665, 28.72801));
     expect(r?.place, library);
     expect(r!.meters, lessThan(LocationUtils.nearbyMeters));
   });

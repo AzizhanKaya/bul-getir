@@ -63,8 +63,8 @@ void main() {
 
     expect(result, isNotNull);
     expect(result!.name, 'Merkez Kütüphane');
-    expect(result!.position.latitude, closeTo(40.9909, 0.0001));
-    expect(result!.position.longitude, closeTo(28.7268, 0.0001));
+    expect(result!.position.latitude, closeTo(40.98638, 0.0001));
+    expect(result!.position.longitude, closeTo(28.72801, 0.0001));
   });
 
   testWidgets('elle yazılan yer adı korunur', (tester) async {
@@ -76,7 +76,7 @@ void main() {
       theme: AppTheme.dark(),
       builder: (context, child) => MaterialUiCompatibilityBridge(child: child!),
       home: const LocationPickerScreen(
-        initial: LocationPick(position: LatLng(40.9909, 28.7268), name: 'Kütüphane 2. kat'),
+        initial: LocationPick(position: LatLng(40.98638, 28.72801), name: 'Kütüphane 2. kat'),
       ),
     ));
     await tester.pumpAndSettle();

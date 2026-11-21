@@ -22,9 +22,9 @@ class AppConfig {
   static const bool useCloudStorage =
       bool.fromEnvironment('USE_STORAGE', defaultValue: useEmulator);
 
-  /// Kampüs merkezi (İÜC Avcılar Kampüsü). Harita varsayılan olarak buraya açılır.
-  static const LatLng campusCenter = LatLng(40.9903, 28.7276);
-  static const double campusZoom = 16.5;
+  /// Kampüs merkezi (İÜC Avcılar Yerleşkesi). Harita varsayılan olarak buraya açılır.
+  static const LatLng campusCenter = LatLng(40.9882, 28.7260);
+  static const double campusZoom = 16.2;
 
   /// OpenStreetMap karo sunucusu (API anahtarı gerektirmez).
   static const String mapTileUrl =

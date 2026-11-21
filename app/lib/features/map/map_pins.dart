@@ -20,7 +20,7 @@ class ItemPin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final category = Category.byId(item.category);
+    final icon = Category.iconForItem(item);
     return Semantics(
       button: true,
       selected: selected,
@@ -44,7 +44,7 @@ class ItemPin extends StatelessWidget {
                   alignment: Alignment.topCenter,
                   child: SizedBox.square(
                     dimension: pinSize.width,
-                    child: Icon(category.icon, size: 17, color: Colors.white),
+                    child: Icon(icon, size: 17, color: Colors.white),
                   ),
                 ),
               ),

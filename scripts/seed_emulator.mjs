@@ -53,15 +53,14 @@ function at(daysAgo, hour, minute = 0) {
 
 /** `CampusPlace.all` (app/lib/data/models/category.dart) koordinatları. */
 const PLACES = {
-  kutuphane: [40.9909, 28.7268],
-  yemekhane: [40.9897, 28.7283],
-  aBlok: [40.9912, 28.7290],
-  bBlok: [40.9917, 28.7279],
-  kantin: [40.9900, 28.7262],
-  sporSalonu: [40.9889, 28.7259],
-  konferans: [40.9905, 28.7298],
-  anaGiris: [40.9884, 28.7275],
-  otopark: [40.9892, 28.7302],
+  kutuphane: [40.98638, 28.72801],
+  yemekhane: [40.98790, 28.72560],
+  aBlok: [40.99002, 28.72455],
+  bBlok: [40.98907, 28.72524],
+  kantin: [40.98955, 28.72490],
+  sporSalonu: [40.98474, 28.72720],
+  rektorluk: [40.98708, 28.72657],
+  anaGiris: [40.98663, 28.72638],
 };
 
 async function emulatorReachable(hostPort) {
