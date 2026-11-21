@@ -1,0 +1,16 @@
+{
+  "name": "bul-getir-scripts",
+  "private": true,
+  "description": "Bul-Getir yardımcı betikleri (emülatöre örnek veri yükleme).",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "seed": "node seed_emulator.mjs",
+    "seed:reset": "node seed_emulator.mjs --reset"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.6.0"
+  }
+}
