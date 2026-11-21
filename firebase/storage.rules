@@ -1,8 +1,39 @@
 rules_version = '2';
+
+// Bul-Getir Cloud Storage güvenlik kuralları.
+//
+// İlan fotoğrafları `items/<ilanId>.jpg` yolunda tutulur. Yükleyen kişi
+// `ownerId` özel üst verisine kendi uid'sini yazar; dosyanın üzerine yazma ve
+// silme yalnızca ona izin verilir. Diğer tüm yollar kapalıdır.
+// Testler: firebase/test/storage.rules.test.mjs
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{allPaths=**} {
-      allow read, write: if request.auth != null;
+    match /items/{fileName} {
+      function signedIn() {
+        return request.auth != null;
+      }
+
+      function validUpload() {
+        return request.resource.size < 5 * 1024 * 1024
+          && request.resource.contentType.matches('image/.*')
+          && request.resource.metadata.ownerId == request.auth.uid;
+      }
+
+      // Var olan dosyanın üzerine yükleme de `create` sayılır; dosya varsa
+      // yükleyen, önceki sahibiyle aynı kişi olmalı.
+      function notOthersFile() {
+        return resource == null || resource.metadata.ownerId == request.auth.uid;
+      }
+
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && fileName.matches('[A-Za-z0-9_-]+[.]jpg')
+        && validUpload()
+        && notOthersFile();
+      allow update: if signedIn()
+        && resource.metadata.ownerId == request.auth.uid
+        && validUpload();
+      allow delete: if signedIn() && resource.metadata.ownerId == request.auth.uid;
     }
   }
 }

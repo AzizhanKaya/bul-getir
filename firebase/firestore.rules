@@ -1,9 +1,223 @@
 rules_version = '2';
-// Geçici: ajan tarafından gerçek kurallarla değiştirilecek.
+
+// Bul-Getir Cloud Firestore güvenlik kuralları.
+//
+// Varsayılan olarak her şey kapalıdır; yalnızca aşağıda açıkça izin verilen
+// işlemler yapılabilir. Tüm koleksiyonlar oturum açmış kullanıcı ister.
+// Testler: firebase/test/firestore.rules.test.mjs
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+
+    // ------------------------------------------------------------ Yardımcılar
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isString(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+
+    // Alan yoksa, null ise veya en çok maxLen uzunlukta metinse geçerli.
+    function optionalString(d, key, maxLen) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= maxLen);
+    }
+
+    function optionalNumber(d, key) {
+      return !(key in d) || d[key] == null || d[key] is number;
+    }
+
+    // --------------------------------------------------------- Kullanıcılar
+
+    // users/{uid}: profil (ad, e-posta, FCM jetonları). Herkes okuyabilir
+    // (ilan sahibinin adı, sohbet), yalnızca sahibi yazabilir.
+    function validUser(uid, d) {
+      return (!('id' in d) || d.id == uid)
+        && optionalString(d, 'name', 80)
+        && (!('email' in d) || d.email == null
+            || (d.email is string && d.email.lower() == request.auth.token.email.lower()))
+        && optionalString(d, 'photoUrl', 2048)
+        && (!('createdAt' in d) || d.createdAt is timestamp)
+        && (!('fcmTokens' in d) || (d.fcmTokens is list && d.fcmTokens.size() <= 20));
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isSelf(uid) && validUser(uid, incoming());
+      allow delete: if isSelf(uid);
+
+      // Gelen kutusu: başka kullanıcılar bildirim bırakır (gönderen kendisi
+      // olmalı), sahibi okur, okundu işaretler ve siler.
+      match /inbox/{notificationId} {
+        allow read, delete: if isSelf(uid);
+        allow update: if isSelf(uid)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'isRead', 'readAt']);
+        allow create: if signedIn()
+          && incoming().senderId == request.auth.uid
+          && validNotification(incoming());
+      }
+    }
+
+    function validNotification(d) {
+      return d.kind in ['match', 'message', 'tag_scan', 'system']
+        && isString(d.title, 1, 200)
+        && optionalString(d, 'body', 2000)
+        && optionalString(d, 'route', 300);
+    }
+
+    // --------------------------------------------------------------- İlanlar
+
+    // items/{id}: Kayıp/Bulundu ilanları (Item.toFirestore ile birebir).
+    // Silme, `deleted: true` işaretiyle yapılır (diğer cihazların önbelleğinden
+    // de kalksın diye). `updatedAt` sunucu saati olmalı: artımlı eşitleme
+    // (`updatedAt > sonÇekim`) cihaz saatine güvenemez.
+    function validItem(d) {
+      return d.keys().hasAll(['id', 'type', 'title', 'category', 'eventDate', 'status',
+                              'ownerId', 'createdAt', 'updatedAt', 'deleted'])
+        && d.type in ['lost', 'found']
+        && isString(d.title, 1, 80)
+        && optionalString(d, 'description', 2000)
+        && isString(d.category, 1, 40)
+        && d.eventDate is timestamp
+        && optionalString(d, 'locationName', 200)
+        && optionalNumber(d, 'lat')
+        && optionalNumber(d, 'lng')
+        && optionalString(d, 'photoUrl', 2048)
+        && d.status in ['open', 'resolved']
+        && optionalString(d, 'ownerName', 100)
+        && d.createdAt is timestamp
+        && d.updatedAt == request.time
+        && d.deleted is bool
+        && (!('keywords' in d) || (d.keywords is list && d.keywords.size() <= 400));
+    }
+
+    match /items/{itemId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && incoming().ownerId == request.auth.uid
+        && incoming().id == itemId
+        && validItem(incoming());
+      allow update: if signedIn()
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().id == itemId
+        && validItem(incoming());
+      allow delete: if signedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------ Fotoğraflar
+
+    // photos/{itemId}: Cloud Storage kullanılamadığında ilan fotoğrafı
+    // base64 olarak burada tutulur. Belge id'si ilan id'sidir; başkasının
+    // ilanına fotoğraf yazılamaz.
+    function validPhoto(d) {
+      return isString(d.data, 1, 900000)
+        && d.contentType in ['image/jpeg', 'image/png', 'image/webp']
+        && (!('width' in d) || d.width is int)
+        && (!('height' in d) || d.height is int);
+    }
+
+    function ownsItemOrNew(itemId) {
+      let path = /databases/$(database)/documents/items/$(itemId);
+      return !exists(path) || get(path).data.ownerId == request.auth.uid;
+    }
+
+    match /photos/{photoId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && incoming().ownerId == request.auth.uid
+        && validPhoto(incoming())
+        && ownsItemOrNew(photoId);
+      allow update: if signedIn()
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == request.auth.uid
+        && validPhoto(incoming());
+      allow delete: if signedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------- Sohbetler
+
+    // conversations/{id}: iki kişilik sohbet. Id `Conversation.idFor` ile
+    // `<konuId>_<uidA>_<uidB>` biçimindedir; böylece henüz oluşturulmamış bir
+    // sohbetin varlığını yalnızca taraflar sorgulayabilir.
+    function validParticipants(p) {
+      return p is list && p.size() == 2
+        && p[0] is string && p[1] is string
+        && p[0] != p[1]
+        && request.auth.uid in p;
+    }
+
+    function participantsOf(conversationId, afterWrite) {
+      let path = /databases/$(database)/documents/conversations/$(conversationId);
+      return afterWrite ? getAfter(path).data.participants : get(path).data.participants;
+    }
+
+    match /conversations/{conversationId} {
+      allow get: if signedIn() && (resource == null
+        ? request.auth.uid in conversationId.split('_')
+        : request.auth.uid in existing().participants);
+      allow list: if signedIn() && request.auth.uid in existing().participants;
+      allow create: if signedIn() && validParticipants(incoming().participants);
+      allow update: if signedIn()
+        && request.auth.uid in existing().participants
+        && incoming().participants == existing().participants;
+      allow delete: if signedIn() && request.auth.uid in existing().participants;
+
+      // Mesajlar yalnızca eklenebilir; düzenlenemez ve silinemez.
+      // Oluşturmada getAfter: sohbet ve ilk mesaj aynı toplu yazmada olabilir.
+      match /messages/{messageId} {
+        allow read: if signedIn() && request.auth.uid in participantsOf(conversationId, false);
+        allow create: if signedIn()
+          && request.auth.uid in participantsOf(conversationId, true)
+          && incoming().senderId == request.auth.uid
+          && isString(incoming().text, 1, 2000);
+        allow update, delete: if false;
+      }
+    }
+
+    // ------------------------------------------------------------ QR etiketler
+
+    // tags/{id}: etiketi okutan herkes okuyabilir; yalnızca sahibi yazar.
+    function validTag(d) {
+      return isString(d.label, 1, 100)
+        && optionalString(d, 'note', 1000)
+        && optionalString(d, 'category', 40);
+    }
+
+    match /tags/{tagId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && incoming().ownerId == request.auth.uid
+        && validTag(incoming());
+      allow update: if signedIn()
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && validTag(incoming());
+      allow delete: if signedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------------- Şikâyet
+
+    // reports/{id}: uygunsuz ilan bildirimi. Yalnızca oluşturulabilir;
+    // uygulamadan okunamaz (yönetici Firebase konsolundan inceler).
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && incoming().reporterId == request.auth.uid
+        && optionalString(incoming(), 'reason', 1000)
+        && optionalString(incoming(), 'note', 2000);
+      allow read, update, delete: if false;
     }
   }
 }
