@@ -67,6 +67,7 @@ class AppServices {
     final itemDao = ItemDao(db);
     final sync = FirestoreSyncService(
       firestore: firestore,
+      db: db,
       dao: itemDao,
       photos: photoService,
       localPhotos: localPhotos,
