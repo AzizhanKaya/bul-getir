@@ -212,12 +212,21 @@ service cloud.firestore {
 
     // reports/{id}: uygunsuz ilan bildirimi. Yalnızca oluşturulabilir;
     // uygulamadan okunamaz (yönetici Firebase konsolundan inceler).
+    // Şikâyet belgesi kimliği `<itemId>_<reporterId>`: bir kişi bir ilanı bir
+    // kez şikâyet eder; tekrar gönderirse kendi kaydının üzerine yazar.
+    function validReport(reportId, d) {
+      return d.reporterId == request.auth.uid
+        && d.itemId is string
+        && reportId == d.itemId + '_' + request.auth.uid
+        && optionalString(d, 'reason', 1000)
+        && optionalString(d, 'note', 2000);
+    }
     match /reports/{reportId} {
-      allow create: if signedIn()
-        && incoming().reporterId == request.auth.uid
-        && optionalString(incoming(), 'reason', 1000)
-        && optionalString(incoming(), 'note', 2000);
-      allow read, update, delete: if false;
+      allow create: if signedIn() && validReport(reportId, incoming());
+      allow update: if signedIn()
+        && existing().reporterId == request.auth.uid
+        && validReport(reportId, incoming());
+      allow read, delete: if false;
     }
   }
 }

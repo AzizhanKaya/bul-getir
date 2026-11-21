@@ -354,12 +354,15 @@ describe('tags', () => {
 });
 
 describe('reports', () => {
-  it('yalnızca kendi adına şikâyet oluşturulur ve okunamaz', async () => {
+  it('yalnızca kendi adına şikâyet oluşturulur, tekrar gönderilebilir ve okunamaz', async () => {
     const report = { reporterId: 'mehmet', itemId: 'a', reason: 'Uygunsuz içerik', createdAt: serverTimestamp() };
-    await assertSucceeds(setDoc(doc(mehmet(), 'reports/r1'), report));
-    await assertFails(setDoc(doc(mehmet(), 'reports/r2'), { ...report, reporterId: 'ayse' }));
-    await assertFails(getDoc(doc(mehmet(), 'reports/r1')));
-    await assertFails(updateDoc(doc(mehmet(), 'reports/r1'), { reason: 'x' }));
-    await assertFails(deleteDoc(doc(mehmet(), 'reports/r1')));
+    await assertSucceeds(setDoc(doc(mehmet(), 'reports/a_mehmet'), report));
+    // Aynı kişi aynı ilanı tekrar şikâyet ederse kendi kaydının üzerine yazar.
+    await assertSucceeds(setDoc(doc(mehmet(), 'reports/a_mehmet'), { ...report, reason: 'Sahte ilan' }));
+    await assertFails(setDoc(doc(mehmet(), 'reports/a_ayse'), { ...report, reporterId: 'ayse' }));
+    await assertFails(setDoc(doc(mehmet(), 'reports/r2'), report));
+    await assertFails(getDoc(doc(mehmet(), 'reports/a_mehmet')));
+    await assertFails(setDoc(doc(ayse(), 'reports/a_mehmet'), { ...report, reporterId: 'ayse' }));
+    await assertFails(deleteDoc(doc(mehmet(), 'reports/a_mehmet')));
   });
 });
