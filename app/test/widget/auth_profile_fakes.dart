@@ -139,7 +139,7 @@ class FakeNotificationRepository extends Fake implements NotificationRepository 
   final unread = StreamController<int>.broadcast();
 
   @override
-  Stream<int> watchUnreadCount() => unread.stream;
+  Stream<int> watchUnreadCount({bool excludeMessages = false}) => unread.stream;
 }
 
 Item testItem(

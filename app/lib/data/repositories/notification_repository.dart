@@ -302,7 +302,8 @@ class NotificationRepository {
 
   Stream<List<AppNotification>> watchAll() => _dao.watchAll();
 
-  Stream<int> watchUnreadCount() => _dao.watchUnreadCount();
+  Stream<int> watchUnreadCount({bool excludeMessages = false}) =>
+      _dao.watchUnreadCount(excludeMessages: excludeMessages);
 
   Future<void> markRead(String id) async {
     final n = await _dao.getById(id);

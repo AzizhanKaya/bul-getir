@@ -142,7 +142,7 @@ class _FakeAuth implements AuthController {
 
 class _FakeNotifications implements NotificationRepository {
   @override
-  Stream<int> watchUnreadCount() => Stream.value(3);
+  Stream<int> watchUnreadCount({bool excludeMessages = false}) => Stream.value(3);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

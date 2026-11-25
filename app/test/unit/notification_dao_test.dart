@@ -83,4 +83,11 @@ void main() {
     await dao.markRead('a');
     await expectation;
   });
+
+  test('sekme rozeti için mesaj bildirimleri hariç sayılabilir', () async {
+    await dao.insertIfAbsent(_n('m1'));
+    await dao.insertIfAbsent(_n('msg', kind: NotificationKind.message, conversationId: 'c1'));
+    expect(await dao.unreadCount(), 2);
+    expect(await dao.unreadCount(excludeMessages: true), 1);
+  });
 }

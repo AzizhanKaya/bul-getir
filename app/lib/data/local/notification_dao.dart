@@ -37,12 +37,17 @@ class NotificationDao {
   Stream<List<AppNotification>> watchAll({int limit = 200}) =>
       _database.watch({Tables.notifications}, () => all(limit: limit));
 
-  Future<int> unreadCount() async {
-    final r = await _db.rawQuery('SELECT COUNT(*) AS c FROM ${Tables.notifications} WHERE is_read = 0');
+  /// Okunmamış bildirim sayısı. [excludeMessages] ise mesaj bildirimleri
+  /// sayılmaz (sekme rozetinde mesajlar sohbetlerden ayrıca sayıldığı için).
+  Future<int> unreadCount({bool excludeMessages = false}) async {
+    final r = await _db.rawQuery(
+        'SELECT COUNT(*) AS c FROM ${Tables.notifications} WHERE is_read = 0'
+        '${excludeMessages ? " AND kind != 'message'" : ''}');
     return (r.first['c'] as num?)?.toInt() ?? 0;
   }
 
-  Stream<int> watchUnreadCount() => _database.watch({Tables.notifications}, unreadCount);
+  Stream<int> watchUnreadCount({bool excludeMessages = false}) => _database.watch(
+      {Tables.notifications}, () => unreadCount(excludeMessages: excludeMessages));
 
   /// Okundu işaretler. Durum değiştiyse `true`.
   Future<bool> markRead(String id) async {

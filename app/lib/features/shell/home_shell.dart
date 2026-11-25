@@ -24,7 +24,9 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     _unreadMessages = context.read<ChatRepository>().watchUnreadTotal();
-    _unreadNotifications = context.read<NotificationRepository>().watchUnreadCount();
+    // Mesaj bildirimleri sohbetlerin okunmamış sayısında zaten var; iki kez sayılmasın.
+    _unreadNotifications =
+        context.read<NotificationRepository>().watchUnreadCount(excludeMessages: true);
   }
 
   void _onTap(int index) {
