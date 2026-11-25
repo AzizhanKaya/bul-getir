@@ -146,6 +146,13 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       _snack('Bu bir Bul-Getir etiketi değil');
     } on MobileScannerBarcodeException {
       if (mounted) _snack('Görselde QR kod bulunamadı');
+    } on UnsupportedError catch (e) {
+      // mobile_scanner, iOS simülatöründe dosyadan QR okumayı desteklemiyor.
+      debugPrint('Görselden okuma desteklenmiyor: $e');
+      if (mounted) {
+        _snack('Bu cihazda görselden QR okunamıyor. Kodu elle girebilirsin.');
+        await _enterManually();
+      }
     } catch (e) {
       debugPrint('Görsel okunamadı: $e');
       if (mounted) _snack('Görsel okunamadı. Başka bir görsel dene.');
