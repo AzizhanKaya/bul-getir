@@ -37,6 +37,10 @@ class AuthController extends ChangeNotifier {
   bool _ready = false;
   bool _busy = false;
 
+  /// Kayıt sürerken profil belgesini yalnızca [register] yazar; oturum
+  /// dinleyicisi e-posta önekiyle eksik profil tamamlamaz.
+  bool _registering = false;
+
   AppUser? get user => _user;
   bool get isLoggedIn => _user != null;
 
@@ -87,6 +91,8 @@ class AuthController extends ChangeNotifier {
       );
 
   /// Firestore'daki profil (ad değişmiş olabilir) yerel önbelleğe alınır.
+  /// Profil belgesi yoksa (eski hesap) yalnızca hâlâ yoksa oluşturulur; kayıt
+  /// sırasında [register]'ın yazdığı asıl adın üzerine yazılmasın diye.
   Future<void> _refreshProfile(User fbUser) async {
     try {
       final snap = await _firestore.collection('users').doc(fbUser.uid).get();
@@ -97,8 +103,13 @@ class AuthController extends ChangeNotifier {
           await _cacheUser(remote);
           notifyListeners();
         }
-      } else if (_user != null) {
-        await _firestore.collection('users').doc(fbUser.uid).set(_user!.toFirestore(), SetOptions(merge: true));
+      } else if (_user?.id == fbUser.uid && !_registering) {
+        final ref = _firestore.collection('users').doc(fbUser.uid);
+        final data = _user!.toFirestore();
+        await _firestore.runTransaction((tx) async {
+          final current = await tx.get(ref);
+          if (!current.exists) tx.set(ref, data);
+        });
       }
     } catch (e) {
       debugPrint('Profil yenilenemedi: $e');
@@ -122,6 +133,17 @@ class AuthController extends ChangeNotifier {
     return null;
   }
 
+  /// Ad uzunluğu sınırı (Firestore kurallarındaki `users.name` ile aynı).
+  static const int maxNameLength = 80;
+
+  /// Kayıt ve ad değiştirmede ad doğrulaması: boş olamaz, en çok [maxNameLength] karakter.
+  static String? validateName(String? value) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty) return 'Lütfen adınızı girin.';
+    if (v.length > maxNameLength) return 'Adınız en fazla $maxNameLength karakter olabilir.';
+    return null;
+  }
+
   static String? validatePassword(String? value) {
     final v = value ?? '';
     if (v.isEmpty) return 'Şifre gerekli';
@@ -136,16 +158,24 @@ class AuthController extends ChangeNotifier {
 
   Future<void> register({required String name, required String email, required String password}) =>
       _run(() async {
+        final nameError = validateName(name);
+        if (nameError != null) throw AuthFailure(nameError);
         final emailError = validateSchoolEmail(email);
         if (emailError != null) throw AuthFailure(emailError);
-        final cred = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: password);
-        final fbUser = cred.user!;
-        await fbUser.updateDisplayName(name.trim());
-        final profile = AppUser(id: fbUser.uid, name: name.trim(), email: email.trim(), createdAt: DateTime.now());
-        await _firestore.collection('users').doc(fbUser.uid).set(profile.toFirestore());
-        _user = profile;
-        await _cacheUser(profile);
-        notifyListeners();
+        final User fbUser;
+        _registering = true;
+        try {
+          final cred = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: password);
+          fbUser = cred.user!;
+          await fbUser.updateDisplayName(name.trim());
+          final profile = AppUser(id: fbUser.uid, name: name.trim(), email: email.trim(), createdAt: DateTime.now());
+          await _firestore.collection('users').doc(fbUser.uid).set(profile.toFirestore());
+          _user = profile;
+          await _cacheUser(profile);
+          notifyListeners();
+        } finally {
+          _registering = false;
+        }
         try {
           await fbUser.sendEmailVerification();
         } catch (_) {
@@ -157,6 +187,8 @@ class AuthController extends ChangeNotifier {
       _run(() => _auth.sendPasswordResetEmail(email: email.trim()));
 
   Future<void> updateName(String name) => _run(() async {
+        final nameError = validateName(name);
+        if (nameError != null) throw AuthFailure(nameError);
         final u = _user;
         if (u == null) return;
         final trimmed = name.trim();
