@@ -138,18 +138,52 @@ class AppRouter {
     ],
   );
 
-  String? _redirect(BuildContext context, GoRouterState state) {
-    final loc = state.matchedLocation;
-    if (!auth.isReady) return loc == '/splash' ? null : '/splash';
-    final loggedIn = auth.isLoggedIn;
+  String? _redirect(BuildContext context, GoRouterState state) => resolveRedirect(
+        ready: auth.isReady,
+        loggedIn: auth.isLoggedIn,
+        onboarded: settings.onboarded,
+        matchedLocation: state.matchedLocation,
+        uri: state.uri,
+      );
+
+  /// Yönlendirme kuralları (saf fonksiyon, birim testli).
+  ///
+  /// Oturum yokken korumalı bir sayfa (ör. QR bağlantısı `/tag/<id>`)
+  /// açılırsa hedef `from` parametresinde taşınır ve girişten sonra oraya
+  /// dönülür.
+  @visibleForTesting
+  static String? resolveRedirect({
+    required bool ready,
+    required bool loggedIn,
+    required bool onboarded,
+    required String matchedLocation,
+    required Uri uri,
+  }) {
+    final loc = matchedLocation;
     final isPublic = _publicRoutes.contains(loc);
+    final isGate = isPublic || loc == '/splash';
+    // Asıl gidilmek istenen sayfa.
+    final target = isGate ? _safeTarget(uri.queryParameters['from']) : uri.toString();
+
+    String withTarget(String path) => (target == null || target == '/lost')
+        ? path
+        : Uri(path: path, queryParameters: {'from': target}).toString();
+
+    if (!ready) return loc == '/splash' ? null : withTarget('/splash');
 
     if (!loggedIn) {
-      if (!settings.onboarded && loc != '/onboarding') return '/onboarding';
-      if (settings.onboarded && loc == '/onboarding') return '/login';
-      return isPublic ? null : '/login';
+      if (!onboarded) return loc == '/onboarding' ? null : withTarget('/onboarding');
+      if (loc == '/onboarding' || loc == '/splash') return withTarget('/login');
+      return isPublic ? null : withTarget('/login');
     }
-    if (isPublic || loc == '/splash') return '/lost';
+    if (isGate) return target ?? '/lost';
     return null;
+  }
+
+  static String? _safeTarget(String? from) {
+    if (from == null || !from.startsWith('/') || from.startsWith('//')) return null;
+    final path = Uri.tryParse(from)?.path ?? '';
+    if (path == '/splash' || _publicRoutes.contains(path)) return null;
+    return from;
   }
 }
