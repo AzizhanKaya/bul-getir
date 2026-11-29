@@ -1,17 +1,40 @@
-# bul_getir
+# Bul-Getir — Flutter uygulaması
 
-Bul-Getir: Kampüs kayıp eşya ilan uygulaması
+Proje açıklaması, özellikler ve dokümanlar için depo kökündeki [README](../README.md) dosyasına bakın.
 
-## Getting Started
+## Hızlı başlangıç
 
-This project is a starting point for a Flutter application.
+```bash
+flutter pub get
+flutter run                                   # gerçek Firebase projesi (bul-getir-app)
+flutter run --dart-define=USE_EMULATOR=true   # yerel Firebase Emulator Suite
+```
 
-A few resources to get you started if this is your first Flutter project:
+| `--dart-define` | Varsayılan | Etkisi |
+| --- | --- | --- |
+| `USE_EMULATOR` | `false` | Auth, Firestore ve Storage emülatörlerine bağlanır (`demo-bul-getir`) |
+| `EMULATOR_HOST` | `localhost` | Emülatör adresi (Android emülatörü için `10.0.2.2`) |
+| `USE_STORAGE` | emülatörde `true` | Fotoğrafları Cloud Storage'a yükler; kapalıysa Firestore'da sıkıştırılmış saklar |
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Testler
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter analyze
+flutter test                                                          # birim + widget
+flutter test integration_test -d <simülatör> --dart-define=USE_EMULATOR=true   # uçtan uca
+```
+
+## Klasörler
+
+```
+lib/
+├── main.dart, app.dart, app_services.dart   Başlatma, tema, servislerin bağlanması
+├── core/      config, theme, router, utils, ortak widget'lar
+├── data/      models, local (SQLite), remote, repositories, sync
+└── features/  auth, list, items, map, chat, notifications, matching, profile, tags, shell
+test/
+├── unit/      Saf mantık ve SQLite (sqflite_common_ffi) testleri
+├── widget/    Ekran testleri (Firebase'siz sahte servislerle)
+└── helpers/   Ortak test ortamı
+integration_test/  Simülatörde gerçek uygulama + emülatör
+```

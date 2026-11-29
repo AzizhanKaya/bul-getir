@@ -4,30 +4,103 @@ Kampüste kaybolan ve bulunan eşyaları fotoğraflı ilanlarla buluşturan mobi
 
 **Ders:** Mobile Programming, 2026–2027 Güz
 **Geliştirici:** Azizhan Kaya (1306220029)
+**Platform:** iOS ve Android (Flutter)
+
+<p>
+  <img src="docs/ekran-goruntuleri/02-kayip-listesi.png" width="200" alt="Kayıp ilanları">
+  <img src="docs/ekran-goruntuleri/04-ilan-detayi.png" width="200" alt="İlan detayı">
+  <img src="docs/ekran-goruntuleri/06-ilan-haritasi.png" width="200" alt="İlan haritası">
+  <img src="docs/ekran-goruntuleri/11-sohbet.png" width="200" alt="Uygulama içi mesajlaşma">
+</p>
 
 ## Özellikler
-- Kayıp / Bulundu ilanı oluşturma (fotoğraf + konum)
-- Kategori, tür ve tarihe göre arama
-- Harita üzerinde ilanlar
-- Çevrimdışı kullanım (SQLite) ve bulut eşitleme (Firebase)
-- Eşleşme ve mesaj bildirimleri
-- Uygulama içi mesajlaşma
+
+**Temel özellikler**
+
+| Özellik | Ne yapar | Kullanılan mobil yetenek |
+| --- | --- | --- |
+| Giriş / kayıt | Okul e-postasıyla (`…edu.tr`) hesap, şifre sıfırlama | Firebase Authentication |
+| İlan oluşturma | Kayıp veya Bulundu ilanı: başlık, kategori, açıklama, tarih; taslak kaydetme | Form ve doğrulama, SQLite |
+| Fotoğraf | Kameradan veya galeriden, yüklemeden önce sıkıştırma | Kamera, galeri izni |
+| Konum | Kampüs binalarından hızlı seçim, haritada işaretleme, "konumumu kullan" | GPS, OpenStreetMap |
+| Liste ve arama | Kategori, tür, tarih, durum filtresi; Türkçe karakter bağımsız arama; arama geçmişi | Liste, arama, SQLite |
+| Çevrimdışı kullanım | İlanlar cihazda saklanır, internet gelince eşitlenir | SQLite + Firestore |
+| Bildirim | Eşleşen ilan, yeni mesaj, QR etiket okutulması | Yerel bildirim, Firebase Cloud Messaging |
+| Mesajlaşma | İlan sahibiyle gerçek zamanlı yazışma, telefon numarası paylaşmadan | Cloud Firestore |
+
+**Ek özellikler**
+
+- **Akıllı eşleştirme:** Kategori, ortak kelime, tarih ve konuma göre benzer ilanları yüzdeyle önerir ve ilan sahiplerine bildirim gönderir.
+- **QR etiket:** Eşyana yapıştırdığın QR'ı okutan kişi sana haber verir ve sohbet başlatır.
+- **Karanlık tema:** Sistem, Açık ve Koyu seçenekleri.
+- **Diğerleri:** İlanlar haritası, favoriler, ilan şikâyeti, "teslim edildi" ile ilan kapatma.
 
 ## Teknolojiler
-Flutter · SQLite (sqflite) · Firebase (Auth, Firestore, Storage, Cloud Messaging) · Google Maps
 
-## Proje Durumu
-- [x] Kapsam ve iş planı (6. hafta)
-- [ ] Ön prototip (vize haftası)
-- [ ] Temel özellikler
-- [ ] Bildirim ve mesajlaşma
-- [ ] Final sürümü
+Flutter 3.50 · Dart 3.14 · SQLite (`sqflite`) · Firebase (Authentication, Cloud Firestore, Cloud Storage, Cloud Messaging, Cloud Functions) · `flutter_map` (OpenStreetMap) · `go_router` · `provider`
+
+Mimari ayrıntıları için [docs/mimari.md](docs/mimari.md) dosyasına bakın.
+
+## Çalıştırma
+
+Gerekenler: Flutter 3.50+, Xcode (iOS için), Node.js ve Firebase CLI (emülatör için), Java 21 (emülatör için).
+
+```bash
+cd app
+flutter pub get
+
+# Gerçek Firebase projesine (bul-getir-app) bağlı çalıştırma
+flutter run
+
+# Yerel Firebase Emulator Suite ile çalıştırma (örnek verilerle)
+firebase emulators:start --only auth,firestore,storage --project demo-bul-getir   # depo kökünde
+node scripts/seed_emulator.mjs --reset                                          # depo kökünde
+flutter run --dart-define=USE_EMULATOR=true
+```
+
+Emülatördeki örnek hesaplar (şifre `bulgetir123`): `ayse@ogr.iuc.edu.tr`, `mehmet@ogr.iuc.edu.tr`, `zeynep@ogr.iuc.edu.tr`. Ayrıntılar: [scripts/README.md](scripts/README.md).
+
+## Testler
+
+| Test | Sayı | Komut |
+| --- | --- | --- |
+| Birim ve widget testleri | 266 | `cd app && flutter test` |
+| Uçtan uca test (simülatör + emülatör) | 1 senaryo | `cd app && flutter test integration_test -d <simülatör> --dart-define=USE_EMULATOR=true` |
+| Firestore ve Storage güvenlik kuralları | 31 | `firebase emulators:exec --only firestore,storage --project demo-bul-getir "npm test --prefix firebase/test"` |
+| Cloud Functions | 5 | `npm --prefix functions test` |
+
+Test kapsamı ve elle yapılan simülatör testleri: [docs/test-raporu.md](docs/test-raporu.md).
+
+## Proje yapısı
+
+```
+app/          Flutter uygulaması (lib/, test/, integration_test/)
+firebase/     Firestore ve Storage güvenlik kuralları, indeksler, kural testleri
+functions/    Cloud Functions (bildirim push)
+scripts/      Emülatöre örnek veri yükleme betiği
+docs/         Proje dokümanları, raporlar ve ekran görüntüleri
+```
 
 ## Dokümanlar
+
 - [Kapsam ve iş planı](docs/kapsam-ve-is-plani.md)
-- [Organizasyon şeması](docs/organizasyon-semasi.md)
+- [Organizasyon şeması ve performans kaydı](docs/organizasyon-semasi.md)
+- [Mimari ve teknik tasarım](docs/mimari.md)
+- [Test raporu](docs/test-raporu.md)
+- [Final raporu](docs/final-raporu.md)
 - [Haftalık raporlar](docs/haftalik-raporlar/)
-- [Sunumlar](docs/sunumlar/)
+- [Ekran görüntüleri](docs/ekran-goruntuleri/)
+
+## Proje durumu
+
+- [x] Kapsam ve iş planı (6. hafta)
+- [x] Altyapı: Flutter projesi, SQLite şeması, Firebase kurulumu
+- [x] Temel özellikler: ilan, fotoğraf, konum, liste ve arama, eşitleme
+- [x] Bildirim ve mesajlaşma
+- [x] Ek özellikler: akıllı eşleştirme, QR etiket, karanlık tema
+- [x] Testler ve dokümantasyon
+- [ ] Final sunumu, demo videosu ve LinkedIn tanıtım paylaşımı
 
 ## Tanıtım
-- LinkedIn: proje sonunda paylaşılacak
+
+- LinkedIn: proje sonunda paylaşılacak ([taslak](docs/tanitim/linkedin-paylasimi.md))
