@@ -323,6 +323,23 @@ describe('conversations/{id}/messages', () => {
     await assertFails(getDocs(collection(zeynep, `conversations/${conversationId}/messages`)));
   });
 
+  it('sohbet belgesi henüz yokken taraflar mesajları dinleyebilir', async () => {
+    const messages = 'conversations/item9_ayse_mehmet/messages';
+    await assertSucceeds(getDocs(query(collection(ayse(), messages), orderBy('createdAt'))));
+    await assertSucceeds(getDocs(query(collection(mehmet(), messages), orderBy('createdAt'))));
+    const zeynep = env.authenticatedContext('zeynep').firestore();
+    await assertFails(getDocs(query(collection(zeynep, messages), orderBy('createdAt'))));
+    await assertFails(getDoc(doc(zeynep, `${messages}/m1`)));
+  });
+
+  it('id biçimi farklı sohbette katılımcı listesi geçerlidir', async () => {
+    await seed('conversations/eski1', conversation({ id: 'eski1' }));
+    await seed('conversations/eski1/messages/m1', message('m1', { conversationId: 'eski1' }));
+    await assertSucceeds(getDocs(query(collection(mehmet(), 'conversations/eski1/messages'), orderBy('createdAt'))));
+    const zeynep = env.authenticatedContext('zeynep').firestore();
+    await assertFails(getDocs(collection(zeynep, 'conversations/eski1/messages')));
+  });
+
   it('sohbet ve ilk mesaj aynı toplu yazmada oluşturulabilir', async () => {
     const db = ayse();
     const batch = writeBatch(db);

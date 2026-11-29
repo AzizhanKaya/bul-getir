@@ -73,6 +73,11 @@ void main() {
     expect(n.body.endsWith('…'), isTrue);
   });
 
+  test('hata veren mesaj dinleyicisi artan beklemeyle yeniden açılır', () {
+    final delays = [for (var i = 0; i < 8; i++) ChatRepository.remoteRetryDelay(i).inSeconds];
+    expect(delays, [1, 2, 4, 8, 16, 30, 30, 30]);
+  });
+
   group('push verisi', () {
     test('gelen kutusu alanlarından bildirim ve rota üretilir', () {
       final data = {'id': 'tag_1', 'kind': 'tag_scan', 'title': 'Etiketin okutuldu', 'conversationId': 'c9'};

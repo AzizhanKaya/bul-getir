@@ -177,8 +177,11 @@ service cloud.firestore {
 
       // Mesajlar yalnızca eklenebilir; düzenlenemez ve silinemez.
       // Oluşturmada getAfter: sohbet ve ilk mesaj aynı toplu yazmada olabilir.
+      // Okumada önce sohbet id'si (`<konuId>_<uidA>_<uidB>`) denetlenir: yeni
+      // sohbet belgesi sunucuya henüz ulaşmadan açılan dinleyici reddedilmesin.
       match /messages/{messageId} {
-        allow read: if signedIn() && request.auth.uid in participantsOf(conversationId, false);
+        allow read: if signedIn() && (request.auth.uid in conversationId.split('_')
+          || request.auth.uid in participantsOf(conversationId, false));
         allow create: if signedIn()
           && request.auth.uid in participantsOf(conversationId, true)
           && incoming().senderId == request.auth.uid

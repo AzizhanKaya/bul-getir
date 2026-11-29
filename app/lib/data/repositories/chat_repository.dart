@@ -240,27 +240,57 @@ class ChatRepository {
   /// ardından Firestore gerçek zamanlı güncellemeleri yayınlanır.
   /// Sunucudan gelen mesajlar SQLite'a yazılır; henüz gönderilmemiş yerel
   /// mesajlar listede kalır.
+  ///
+  /// Firestore dinleyicisi hata verince kapanır (ör. yeni sohbetin belgesi
+  /// sunucuya henüz ulaşmadıysa `permission-denied`); bu durumda artan
+  /// beklemeyle ([remoteRetryDelay]) yeniden dinlenir.
   Stream<List<ChatMessage>> watchMessages(String conversationId) {
     StreamSubscription<List<ChatMessage>>? local;
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? remote;
+    Timer? retry;
+    var attempt = 0;
+    var active = false;
     late final StreamController<List<ChatMessage>> controller;
+
+    void listenRemote() {
+      if (!active) return;
+      remote = _messagesOf(conversationId)
+          .orderBy('createdAt')
+          .limitToLast(_remoteWindow)
+          .snapshots()
+          .listen((snap) {
+        if (!snap.metadata.isFromCache) attempt = 0;
+        _onMessages(conversationId, snap);
+      }, onError: (Object e) {
+        debugPrint('Mesajlar dinlenemedi: $e');
+        remote = null;
+        if (!active) return;
+        retry?.cancel();
+        retry = Timer(remoteRetryDelay(attempt++), listenRemote);
+      }, cancelOnError: true);
+    }
+
     controller = StreamController<List<ChatMessage>>(
       onListen: () {
+        active = true;
         local = _dao.watchMessages(conversationId).listen(controller.add, onError: controller.addError);
-        remote = _messagesOf(conversationId)
-            .orderBy('createdAt')
-            .limitToLast(_remoteWindow)
-            .snapshots()
-            .listen((snap) => _onMessages(conversationId, snap),
-                onError: (Object e) => debugPrint('Mesajlar dinlenemedi: $e'));
+        listenRemote();
       },
       onCancel: () async {
+        active = false;
+        retry?.cancel();
         await local?.cancel();
         await remote?.cancel();
       },
     );
     return controller.stream;
   }
+
+  /// Hata veren mesaj dinleyicisinin yeniden açılmadan önceki bekleme süresi:
+  /// 1, 2, 4, 8, 16 sn, sonra 30 sn.
+  @visibleForTesting
+  static Duration remoteRetryDelay(int attempt) =>
+      Duration(seconds: attempt >= 5 ? 30 : 1 << attempt);
 
   Future<void> _onMessages(String conversationId, QuerySnapshot<Map<String, dynamic>> snap) async {
     final incoming = <ChatMessage>[];
