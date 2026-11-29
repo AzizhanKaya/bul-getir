@@ -29,3 +29,12 @@ Her hafta doldurulur, proje sonunda rapora eklenir. Haftalık kayıtlar [haftal�
 | 6 | Proje yönetimi | Azizhan Kaya | Kapsam ve iş planı dokümanı | Tamamlandı |
 | 6 | Proje yönetimi | Azizhan Kaya | 1. sunum hazırlığı | Tamamlandı |
 | 6 | Test ve dokümantasyon | Azizhan Kaya | GitHub reposu ve README | Tamamlandı |
+| 10 | Mobil geliştirme | Azizhan Kaya | Flutter projesi, tema, 3 sekmeli kabuk, 23 ekran | Tamamlandı |
+| 10 | Mobil geliştirme | Azizhan Kaya | İlan formu, kamera/galeri, harita ile konum seçimi | Tamamlandı |
+| 10 | Mobil geliştirme | Azizhan Kaya | Liste, arama, filtreler, ilan haritası | Tamamlandı |
+| 10 | Mobil geliştirme | Azizhan Kaya | Mesajlaşma, bildirimler, akıllı eşleştirme, QR etiket | Tamamlandı |
+| 10 | Veri ve sunucu | Azizhan Kaya | SQLite şeması ve SQLite–Firestore eşitleme motoru | Tamamlandı |
+| 10 | Veri ve sunucu | Azizhan Kaya | Firebase projesi, güvenlik kuralları, indeksler, Cloud Functions | Tamamlandı |
+| 10 | Test ve dokümantasyon | Azizhan Kaya | 303 otomatik test, iki simülatörle uçtan uca test | Tamamlandı |
+| 10 | Test ve dokümantasyon | Azizhan Kaya | README, mimari, test raporu, final raporu | Tamamlandı |
+| 10 | Halkla ilişkiler | Azizhan Kaya | LinkedIn paylaşım taslağı | Tamamlandı (yayın finalde) |
