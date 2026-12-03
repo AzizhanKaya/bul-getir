@@ -63,9 +63,36 @@ void main() {
   });
 
   test('sunucuda silinen kayıt yerelden kalkar', () async {
-    await dao.upsert(_item('1'));
-    await dao.upsertFromServer([_item('1').copyWith(isDeleted: true)]);
+    await dao.upsert(_item('1').copyWith(localPhotoPath: 'photos/1_a.jpg'));
+    final r = await dao.upsertFromServer([_item('1').copyWith(isDeleted: true)]);
     expect(await dao.getById('1'), isNull);
+    expect(r.stalePhotoPaths, ['photos/1_a.jpg']);
+  });
+
+  test('sunucudaki fotoğraf adresi aynıysa yerel fotoğraf korunur', () async {
+    await dao.upsert(_item('1').copyWith(photoUrl: 'firestore://photos/1?v=1', localPhotoPath: 'photos/1_a.jpg'));
+    final r = await dao.upsertFromServer([_item('1', title: 'Yeni başlık').copyWith(photoUrl: 'firestore://photos/1?v=1')]);
+    final got = await dao.getById('1');
+    expect(got?.title, 'Yeni başlık');
+    expect(got?.localPhotoPath, 'photos/1_a.jpg');
+    expect(r.stalePhotoPaths, isEmpty);
+  });
+
+  test('fotoğraf başka cihazda değişince eski yerel fotoğraf bırakılır', () async {
+    await dao.upsert(_item('1').copyWith(photoUrl: 'firestore://photos/1?v=1', localPhotoPath: 'photos/1_a.jpg'));
+    await dao.upsert(_item('2').copyWith(photoUrl: 'firestore://photos/2?v=1', localPhotoPath: 'photos/2_a.jpg'));
+    final r = await dao.upsertFromServer([
+      _item('1').copyWith(photoUrl: 'firestore://photos/1?v=2'),
+      _item('2'), // fotoğraf kaldırıldı
+    ]);
+    final one = await dao.getById('1');
+    expect(one?.photoUrl, 'firestore://photos/1?v=2');
+    expect(one?.localPhotoPath, isNull);
+    final two = await dao.getById('2');
+    expect(two?.photoUrl, isNull);
+    expect(two?.localPhotoPath, isNull);
+    expect(r.stalePhotoPaths, unorderedEquals(['photos/1_a.jpg', 'photos/2_a.jpg']));
+    expect(r.changed, 2);
   });
 
   test('favori ekle/çıkar', () async {

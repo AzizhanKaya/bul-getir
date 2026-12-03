@@ -494,6 +494,17 @@ class FirestoreSyncService implements SyncService {
     }
   }
 
+  /// Sunucu sürümüyle geçersiz kalan yerel fotoğraf dosyaları.
+  Future<void> _deleteLocalPhotos(List<String> paths) async {
+    for (final path in paths) {
+      try {
+        await _localPhotos.delete(path);
+      } catch (e) {
+        debugPrint('Eski yerel fotoğraf silinemedi ($path): $e');
+      }
+    }
+  }
+
   Future<void> _deleteRemotePhotos(Set<String?> refs) async {
     for (final ref in refs) {
       if (ref == null || ref.isEmpty) continue;
@@ -566,7 +577,8 @@ class FirestoreSyncService implements SyncService {
   Future<void> _applyRemote(List<Item> items, int session) async {
     if (session != _session) return;
     if (items.isNotEmpty) {
-      await _dao.upsertFromServer(items);
+      final applied = await _dao.upsertFromServer(items);
+      await _deleteLocalPhotos(applied.stalePhotoPaths);
       final latest = latestUpdate(items);
       if (latest != null) await _saveLastPull(latest);
     }
@@ -582,7 +594,8 @@ class FirestoreSyncService implements SyncService {
     try {
       final items = await _remote.fetchRecent(limit: fullFetchLimit).timeout(timeouts.fetch);
       if (session != _session) return false;
-      await _dao.upsertFromServer(items);
+      final applied = await _dao.upsertFromServer(items);
+      await _deleteLocalPhotos(applied.stalePhotoPaths);
       final latest = latestUpdate(items);
       if (latest != null) await _saveLastPull(latest);
       _pullError = null;

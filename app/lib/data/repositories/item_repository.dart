@@ -49,7 +49,12 @@ class ItemRepository {
     final local = await _dao.getById(id);
     if (local != null) return local;
     final remote = await _sync.fetchItem(id);
-    if (remote != null) await _dao.upsertFromServer([remote]);
+    if (remote != null) {
+      final applied = await _dao.upsertFromServer([remote]);
+      for (final path in applied.stalePhotoPaths) {
+        await _photos.delete(path);
+      }
+    }
     return remote;
   }
 

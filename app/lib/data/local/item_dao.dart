@@ -85,35 +85,45 @@ class ItemDao {
 
   /// Sunucudan gelen kayıtları toplu yazar. Yerelde henüz gönderilmemiş
   /// değişikliği olan kayıtların üzerine yazılmaz; sunucuda silinmiş
-  /// (`isDeleted`) kayıtlar yerelden kaldırılır. Yerel fotoğraf yolu korunur.
-  Future<int> upsertFromServer(List<Item> items) async {
-    if (items.isEmpty) return 0;
+  /// (`isDeleted`) kayıtlar yerelden kaldırılır.
+  ///
+  /// Yerel fotoğraf yolu yalnızca sunucudaki fotoğraf adresi yerel kayıttakiyle
+  /// aynıysa korunur. Fotoğraf başka bir cihazdan değiştirildiyse/kaldırıldıysa
+  /// ya da ilan silindiyse yol temizlenir ve artık kullanılmayan dosyalar
+  /// `stalePhotoPaths` ile döner; çağıran bunları `LocalPhotoStore` ile siler.
+  Future<({int changed, List<String> stalePhotoPaths})> upsertFromServer(List<Item> items) async {
+    if (items.isEmpty) return (changed: 0, stalePhotoPaths: const <String>[]);
     var changed = 0;
+    final stale = <String>[];
     await _db.transaction((txn) async {
       for (final item in items) {
         final existing = await txn.query(Tables.items,
-            columns: ['sync_status', 'local_photo_path', 'updated_at'],
+            columns: ['sync_status', 'local_photo_path', 'photo_url'],
             where: 'id = ?', whereArgs: [item.id], limit: 1);
-        if (existing.isNotEmpty) {
-          final status = existing.first['sync_status'] as String?;
-          if (status != SyncStatus.synced.value) continue;
-        }
+        final row = existing.isEmpty ? null : existing.first;
+        if (row != null && row['sync_status'] != SyncStatus.synced.value) continue;
+        final localPhoto = row?['local_photo_path'] as String?;
+        final hasLocalPhoto = localPhoto != null && localPhoto.isNotEmpty;
         if (item.isDeleted) {
-          changed += await txn.delete(Tables.items, where: 'id = ?', whereArgs: [item.id]);
+          final removed = await txn.delete(Tables.items, where: 'id = ?', whereArgs: [item.id]);
+          if (removed > 0 && hasLocalPhoto) stale.add(localPhoto);
+          changed += removed;
           continue;
         }
-        final localPhoto =
-            existing.isNotEmpty ? existing.first['local_photo_path'] as String? : null;
+        final samePhoto = ((row?['photo_url'] as String?) ?? '') == (item.photoUrl ?? '');
+        final keepLocal = hasLocalPhoto && samePhoto;
+        if (hasLocalPhoto && !keepLocal) stale.add(localPhoto);
         await txn.insert(
           Tables.items,
-          item.copyWith(syncStatus: SyncStatus.synced, localPhotoPath: localPhoto).toDb(),
+          item.copyWith(syncStatus: SyncStatus.synced).toDb()
+            ..['local_photo_path'] = keepLocal ? localPhoto : null,
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
         changed++;
       }
     });
     if (changed > 0) _database.notify({Tables.items});
-    return changed;
+    return (changed: changed, stalePhotoPaths: stale);
   }
 
   Future<Item?> getById(String id) async {

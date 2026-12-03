@@ -436,6 +436,25 @@ void main() {
     expect(await db.getSetting(FirestoreSyncService.lastPullKey), '${t2.microsecondsSinceEpoch}');
   });
 
+  test('fotoğraf başka cihazdan değişince eski yerel dosya silinir', () async {
+    final rel = await writeLocalPhoto('a_1.jpg');
+    await dao.upsert(_item('a', localPhoto: rel));
+    await sync.start('u1');
+    await sync.whenIdle();
+    expect((await dao.getById('a'))!.localPhotoPath, rel);
+    expect(localPhotos.exists(rel), isTrue);
+
+    remote.emit([
+      _item('a', sync: SyncStatus.synced, photoUrl: 'https://storage.test/items/a.jpg?token=9',
+          updatedAt: DateTime(2026, 12, 14, 13)),
+    ]);
+    await sync.whenIdle();
+    final local = (await dao.getById('a'))!;
+    expect(local.photoUrl, 'https://storage.test/items/a.jpg?token=9');
+    expect(local.localPhotoPath, isNull);
+    expect(localPhotos.exists(rel), isFalse);
+  });
+
   test('sunucudan gelen değişiklik yereldeki bekleyen düzenlemenin üzerine yazmaz', () async {
     network.online = false;
     await dao.upsert(_item('a', title: 'Yerel'));
