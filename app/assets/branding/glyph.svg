@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#25384F"/>
-      <stop offset="1" stop-color="#15212F"/>
+      <stop offset="0" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#2563EB"/>
     </linearGradient>
     <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#F0954A"/>
-      <stop offset="1" stop-color="#D9772B"/>
+      <stop offset="0" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#2563EB"/>
     </linearGradient>
   </defs>
   
   <g transform="translate(-10,-10)">
   <!-- sap -->
-  <line x1="650" y1="650" x2="800" y2="800" stroke="#FFFFFF" stroke-width="104" stroke-linecap="round"/>
+  <line x1="650" y1="650" x2="800" y2="800" stroke="#2563EB" stroke-width="104" stroke-linecap="round"/>
   <!-- mercek -->
-  <circle cx="460" cy="460" r="232" fill="#1E2E43" stroke="#FFFFFF" stroke-width="72"/>
+  <circle cx="460" cy="460" r="232" fill="#FFFFFF" stroke="#2563EB" stroke-width="72"/>
   <!-- konum iğnesi -->
   <path d="M460 600 C 428 548 372 506 372 438 A 88 88 0 1 1 548 438 C 548 506 492 548 460 600 Z" fill="url(#pin)"/>
-  <circle cx="460" cy="436" r="34" fill="#1E2E43"/>
+  <circle cx="460" cy="436" r="34" fill="#FFFFFF"/>
   </g>
 </svg>
