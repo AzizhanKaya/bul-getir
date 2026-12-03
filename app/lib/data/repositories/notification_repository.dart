@@ -450,9 +450,12 @@ class NotificationRepository {
   }
 
   /// Push `data` alanından bildirim kaydı üretir (`id` ve `kind` yoksa `null`).
+  /// Id, `id` yoksa Cloud Function'ın eski sürümlerinin gönderdiği
+  /// `notificationId` anahtarından okunur.
   static AppNotification? notificationFromData(Map<String, dynamic> data,
       {String? fallbackTitle, String? fallbackBody}) {
-    final id = data['id'];
+    final raw = data['id'];
+    final id = raw is String && raw.isNotEmpty ? raw : data['notificationId'];
     final kind = data['kind'];
     if (id is! String || id.isEmpty || kind is! String) return null;
     String? str(String key) {

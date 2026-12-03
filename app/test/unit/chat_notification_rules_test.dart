@@ -87,6 +87,15 @@ void main() {
       expect(NotificationRepository.routeForData(data), '/chats/c9');
     });
 
+    test('Cloud Function verisindeki id veya notificationId okunur', () {
+      final legacy = {'notificationId': 'n1', 'kind': 'match', 'route': '/items/i2'};
+      expect(NotificationRepository.notificationFromData(legacy)?.id, 'n1');
+      final current = {...legacy, 'id': 'n1'};
+      expect(NotificationRepository.notificationFromData(current)?.id, 'n1');
+      expect(NotificationRepository.notificationFromData({'id': '', 'notificationId': 'n2', 'kind': 'system'})?.id,
+          'n2');
+    });
+
     test('açık rota önceliklidir, eksik veride bildirim merkezi açılır', () {
       expect(NotificationRepository.routeForData({'route': '/items/x'}), '/items/x');
       expect(NotificationRepository.notificationFromData({'title': 'x'}), isNull);

@@ -36,11 +36,16 @@ export function routeFor(n: InboxNotification): string {
   }
 }
 
-/** FCM `data` alanı: yalnızca metin değerler. */
+/**
+ * FCM `data` alanı: yalnızca metin değerler. Uygulama bildirim id'sini `id`
+ * anahtarından okur (gelen kutusu kaydıyla tekilleştirme); `notificationId`
+ * eski sürümler için korunur.
+ */
 export function dataPayload(notificationId: string, n: InboxNotification): Record<string, string> {
   const data: Record<string, string> = {
     route: routeFor(n),
     kind: n.kind ?? 'system',
+    id: notificationId,
     notificationId,
   };
   for (const key of ['itemId', 'relatedItemId', 'conversationId', 'tagId', 'senderId'] as const) {

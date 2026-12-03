@@ -21,6 +21,7 @@ describe('dataPayload', () => {
     assert.deepEqual(dataPayload('n1', { kind: 'message', conversationId: 'c1', itemId: null, senderId: 'u2' }), {
       route: '/chats/c1',
       kind: 'message',
+      id: 'n1',
       notificationId: 'n1',
       conversationId: 'c1',
       senderId: 'u2',
