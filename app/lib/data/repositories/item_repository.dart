@@ -88,9 +88,17 @@ class ItemRepository {
   /// İlanı kaydeder. [asDraft] ise yalnızca cihazda taslak olarak tutulur ve
   /// sunucuya gönderilmez. [newPhotoPath] verilirse fotoğraf kalıcı klasöre
   /// kopyalanır ve eski uzak fotoğraf adresi temizlenir (yeniden yüklenir).
+  ///
+  /// Taslak (veya hiç kaydedilmemiş ilan) yayımlanınca `createdAt` yayın anı
+  /// olur; böylece "En yeni" sıralamasında taslağın açıldığı güne düşmez.
+  /// Olay tarihi kullanıcının seçtiği gibi kalır.
   Future<Item> save(Item item, {bool asDraft = false, String? newPhotoPath, bool removePhoto = false}) async {
+    final now = DateTime.now();
+    final stored = await _dao.getById(item.id);
+    final publishing = !asDraft && (stored?.isDraft ?? item.isDraft);
     var next = item.copyWith(
-      updatedAt: DateTime.now(),
+      createdAt: publishing ? now : null,
+      updatedAt: now,
       isDraft: asDraft,
       syncStatus: SyncStatus.pending,
       ownerId: item.ownerId.isEmpty ? _auth.uid : item.ownerId,
