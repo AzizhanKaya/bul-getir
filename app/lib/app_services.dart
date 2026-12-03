@@ -101,6 +101,8 @@ class AppServices {
 
     await settings.load();
     await _guard('notifications.init', notifications.init);
+    // FCM jetonu, kimlik hâlâ geçerliyken kullanıcı belgesinden çıkarılır.
+    auth.beforeSignOut = notifications.beforeSignOut;
     await auth.init();
     auth.addListener(services._onAuthChanged);
     services._onAuthChanged();

@@ -198,6 +198,29 @@ class NotificationRepository {
     }
   }
 
+  /// Çıkıştan hemen önce, kimlik hâlâ geçerliyken çağrılır
+  /// (`AuthController.beforeSignOut`): bu cihazın FCM jetonu kullanıcının
+  /// `fcmTokens` listesinden çıkarılır. Böylece [stop]'taki jeton silme
+  /// başarısız olsa bile (çevrimdışı) aynı cihazda açılan sonraki hesaba
+  /// önceki kullanıcının push bildirimleri gitmez. Çevrimdışıyken yazma
+  /// sıraya alınır; en çok [timeout] beklenir.
+  Future<void> beforeSignOut({Duration timeout = const Duration(seconds: 3)}) async {
+    await _tokenRefreshSub?.cancel();
+    _tokenRefreshSub = null;
+    final uid = _auth.uid;
+    if (uid.isEmpty) return;
+    try {
+      final token = _fcmToken ??
+          (_supported ? await FirebaseMessaging.instance.getToken().timeout(const Duration(seconds: 1)) : null);
+      if (token == null) return;
+      await _firestore.collection('users').doc(uid).update({
+        'fcmTokens': FieldValue.arrayRemove([token]),
+      }).timeout(timeout);
+    } catch (e) {
+      debugPrint('FCM jetonu kullanıcıdan çıkarılamadı: $e');
+    }
+  }
+
   Future<void> _cancelListeners() async {
     _generation++;
     _inboxPrimed = false;

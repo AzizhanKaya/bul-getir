@@ -199,8 +199,24 @@ class AuthController extends ChangeNotifier {
         await _firestore.collection('users').doc(u.id).set({'name': trimmed}, SetOptions(merge: true));
       });
 
+  /// Çıkıştan hemen önce, kimlik hâlâ geçerliyken beklenen iş (ör. bu
+  /// cihazın FCM jetonunu kullanıcı belgesinden çıkarmak; `AppServices`
+  /// bağlar). En çok [beforeSignOutTimeout] beklenir; çevrimdışıyken de
+  /// çıkış yapılabilsin diye hata veya gecikme çıkışı engellemez.
+  Future<void> Function()? beforeSignOut;
+
+  static const Duration beforeSignOutTimeout = Duration(seconds: 4);
+
   /// Oturumu kapatır. Kullanıcıya ait yerel veriler `AppServices` tarafından temizlenir.
   Future<void> signOut() async {
+    final hook = beforeSignOut;
+    if (hook != null) {
+      try {
+        await hook().timeout(beforeSignOutTimeout);
+      } catch (e) {
+        debugPrint('Çıkış öncesi işlem tamamlanamadı: $e');
+      }
+    }
     await _auth.signOut();
     _user = null;
     notifyListeners();
