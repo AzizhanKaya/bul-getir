@@ -60,7 +60,7 @@ class ItemPhoto extends StatelessWidget {
     // Fotoğrafsız ilan: nötr zemin üzerinde eşyanın ikonu (renk yalnızca etikette).
     final p = AppPalette.of(context);
     return Container(
-      color: p.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
+      color: p.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE9E9EE),
       alignment: Alignment.center,
       child: GlyphIcon(
         Category.glyphForItem(item),

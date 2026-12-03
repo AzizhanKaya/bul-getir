@@ -11,8 +11,8 @@ class AppIcons {
 
   // Gezinme ve sekmeler
   static const IconData lostTab = CupertinoIcons.search;
-  static const IconData foundTab = CupertinoIcons.hand_raised;
-  static const IconData foundTabFill = CupertinoIcons.hand_raised_fill;
+  static const IconData foundTab = CupertinoIcons.archivebox;
+  static const IconData foundTabFill = CupertinoIcons.archivebox_fill;
   static const IconData profileTab = CupertinoIcons.person_crop_circle;
   static const IconData profileTabFill = CupertinoIcons.person_crop_circle_fill;
   static const IconData back = CupertinoIcons.back;
@@ -47,7 +47,7 @@ class AppIcons {
 
   // İlan
   static const IconData lost = CupertinoIcons.search;
-  static const IconData found = CupertinoIcons.hand_raised_fill;
+  static const IconData found = CupertinoIcons.archivebox_fill;
   static const IconData resolved = CupertinoIcons.checkmark_seal_fill;
   static const IconData match = CupertinoIcons.sparkles;
   static const IconData place = CupertinoIcons.location;
