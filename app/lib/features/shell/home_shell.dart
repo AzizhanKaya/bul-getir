@@ -1,12 +1,15 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTabBar;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_icons.dart';
 import '../../data/repositories/chat_repository.dart';
 import '../../data/repositories/notification_repository.dart';
 
 /// Üç sekmeli ana kabuk (sunumdaki taslak): Kayıp, Bulundu, Profil.
+/// iOS sekme çubuğu: yarı saydam zemin, ince üst çizgi, seçili sekme vurgu renginde.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.navigationShell});
 
@@ -35,55 +38,58 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final index = widget.navigationShell.currentIndex;
+    final p = AppPalette.of(context);
     return Scaffold(
       body: widget.navigationShell,
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
-        ),
-        child: StreamBuilder<int>(
-          stream: _unreadMessages,
+      bottomNavigationBar: StreamBuilder<int>(
+        stream: _unreadMessages,
+        initialData: 0,
+        builder: (context, msgSnap) => StreamBuilder<int>(
+          stream: _unreadNotifications,
           initialData: 0,
-          builder: (context, msgSnap) => StreamBuilder<int>(
-            stream: _unreadNotifications,
-            initialData: 0,
-            builder: (context, notifSnap) {
-              final badge = (msgSnap.data ?? 0) + (notifSnap.data ?? 0);
-              return NavigationBar(
-                selectedIndex: index,
-                onDestinationSelected: _onTap,
-                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                destinations: [
-                  const NavigationDestination(
-                    icon: Icon(Icons.search_rounded),
-                    selectedIcon: Icon(Icons.search_rounded, color: AppColors.lost),
-                    label: 'Kayıp',
-                  ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.volunteer_activism_outlined),
-                    selectedIcon: Icon(Icons.volunteer_activism_rounded, color: AppColors.found),
-                    label: 'Bulundu',
-                  ),
-                  NavigationDestination(
-                    icon: Badge(
-                      isLabelVisible: badge > 0,
-                      label: Text(badge > 99 ? '99+' : '$badge'),
-                      child: const Icon(Icons.person_outline_rounded),
-                    ),
-                    selectedIcon: Badge(
-                      isLabelVisible: badge > 0,
-                      label: Text(badge > 99 ? '99+' : '$badge'),
-                      child: const Icon(Icons.person_rounded),
-                    ),
-                    label: 'Profil',
-                  ),
-                ],
-              );
-            },
-          ),
+          builder: (context, notifSnap) {
+            final badge = (msgSnap.data ?? 0) + (notifSnap.data ?? 0);
+            return CupertinoTabBar(
+              currentIndex: widget.navigationShell.currentIndex,
+              onTap: _onTap,
+              activeColor: p.tint,
+              inactiveColor: p.isDark ? const Color(0xFF8E8E93) : const Color(0xFF8A8A8E),
+              backgroundColor: (p.isDark ? const Color(0xFF161618) : const Color(0xFFF9F9F9)).withValues(alpha: 0.94),
+              border: Border(top: BorderSide(color: p.separator, width: 0.0)),
+              iconSize: 26,
+              items: [
+                const BottomNavigationBarItem(icon: Icon(AppIcons.lostTab), label: 'Kayıp'),
+                const BottomNavigationBarItem(
+                  icon: Icon(AppIcons.foundTab),
+                  activeIcon: Icon(AppIcons.foundTabFill),
+                  label: 'Bulundu',
+                ),
+                BottomNavigationBarItem(
+                  icon: _Badged(count: badge, child: const Icon(AppIcons.profileTab)),
+                  activeIcon: _Badged(count: badge, child: const Icon(AppIcons.profileTabFill)),
+                  label: 'Profil',
+                ),
+              ],
+            );
+          },
         ),
       ),
+    );
+  }
+}
+
+class _Badged extends StatelessWidget {
+  const _Badged({required this.count, required this.child});
+  final int count;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Badge(
+      isLabelVisible: count > 0,
+      label: Text(count > 99 ? '99+' : '$count'),
+      offset: const Offset(8, -4),
+      child: child,
     );
   }
 }

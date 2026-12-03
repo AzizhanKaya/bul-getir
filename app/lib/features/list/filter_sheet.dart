@@ -5,6 +5,8 @@ import '../../core/utils/formatters.dart';
 import '../../data/local/item_dao.dart';
 import 'filter_bar.dart';
 import 'item_filter.dart';
+import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/glyph_icon.dart';
 
 /// Filtre sayfasını açar. "Uygula" ile yeni filtre, kapatılırsa `null` döner.
 Future<ItemFilter?> showItemFilterSheet(BuildContext context, {required ItemFilter filter}) {
@@ -104,7 +106,7 @@ class _FilterSheetState extends State<FilterSheet> {
                         FilterPill(
                           key: ValueKey('date-${p.name}'),
                           label: _dateLabel(p),
-                          icon: p == DatePreset.custom ? Icons.date_range_rounded : null,
+                          icon: p == DatePreset.custom ? const AppGlyph.icon(AppIcons.date) : null,
                           selected: date == p,
                           onTap: p == DatePreset.custom
                               ? _pickCustomRange

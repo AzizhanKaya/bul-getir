@@ -9,6 +9,7 @@ import '../../data/models/category.dart';
 import '../../data/models/item.dart';
 import '../../data/remote/photo_service.dart';
 import '../theme/app_theme.dart';
+import 'glyph_icon.dart';
 
 /// İlan fotoğrafı. Sırasıyla dener: cihazdaki dosya → Cloud Storage adresi →
 /// Firestore satır içi fotoğraf. Fotoğraf yoksa kategori ikonu gösterilir.
@@ -56,14 +57,15 @@ class ItemPhoto extends StatelessWidget {
   }
 
   Widget _placeholder(BuildContext context, {bool loading = false}) {
-    final b = Theme.of(context).brightness;
+    // Fotoğrafsız ilan: nötr zemin üzerinde eşyanın ikonu (renk yalnızca etikette).
+    final p = AppPalette.of(context);
     return Container(
-      color: AppColors.softForType(item.type, b),
+      color: p.isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
       alignment: Alignment.center,
-      child: Icon(
-        Category.iconForItem(item),
-        size: iconSize ?? (size != null ? size! * 0.42 : 40),
-        color: AppColors.forType(item.type).withValues(alpha: loading ? 0.35 : 0.85),
+      child: GlyphIcon(
+        Category.glyphForItem(item),
+        size: iconSize ?? (size != null ? size! * 0.4 : 44),
+        color: p.tertiaryLabel.withValues(alpha: loading ? 0.5 : 1),
       ),
     );
   }

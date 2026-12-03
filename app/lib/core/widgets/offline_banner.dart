@@ -3,36 +3,37 @@ import 'package:provider/provider.dart';
 
 import '../../data/sync/sync_service.dart';
 import '../theme/app_theme.dart';
+import 'app_icons.dart';
 
-/// Çevrimdışıyken liste ekranlarının üstünde görünen ince şerit.
+/// Çevrimdışıyken listelerin üstünde görünen sade şerit.
 class OfflineBanner extends StatelessWidget {
   const OfflineBanner({super.key});
 
   @override
   Widget build(BuildContext context) {
     final sync = context.read<SyncService>();
+    final p = AppPalette.of(context);
     return ValueListenableBuilder<SyncState>(
       valueListenable: sync.state,
       builder: (context, state, _) {
-        final show = state.isOffline;
         return AnimatedSize(
           duration: const Duration(milliseconds: 200),
-          child: !show
+          curve: Curves.easeOut,
+          child: !state.isOffline
               ? const SizedBox(width: double.infinity)
               : Container(
                   width: double.infinity,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.darkSurfaceHigh
-                      : AppColors.navy,
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: 6),
-                  child: const Row(
+                  margin: const EdgeInsets.fromLTRB(Gap.page, Gap.xs, Gap.page, Gap.sm),
+                  padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm),
+                  decoration: BoxDecoration(color: p.tertiaryFill, borderRadius: BorderRadius.circular(Gap.radius)),
+                  child: Row(
                     children: [
-                      Icon(Icons.cloud_off_rounded, size: 16, color: Colors.white),
-                      SizedBox(width: Gap.sm),
+                      Icon(AppIcons.offline, size: 16, color: p.secondaryLabel),
+                      const SizedBox(width: Gap.sm),
                       Expanded(
                         child: Text(
-                          'Çevrimdışısınız. Değişiklikler internet gelince gönderilecek.',
-                          style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w500),
+                          'Çevrimdışısınız. Değişiklikleriniz bağlantı gelince gönderilecek.',
+                          style: AppText.footnote.copyWith(color: p.secondaryLabel),
                         ),
                       ),
                     ],

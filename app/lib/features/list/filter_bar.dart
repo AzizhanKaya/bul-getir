@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/category.dart';
 import 'item_filter.dart';
+import '../../core/widgets/glyph_icon.dart';
+import '../../core/widgets/app_icons.dart';
 
 /// Hap biçimli seçim düğmesi (kategori, tarih, sıralama, son aramalar).
 ///
@@ -20,7 +22,7 @@ class FilterPill extends StatelessWidget {
   });
 
   final String label;
-  final IconData? icon;
+  final AppGlyph? icon;
   final bool selected;
   final VoidCallback? onTap;
   final Widget? trailing;
@@ -76,7 +78,7 @@ class FilterPill extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (icon != null) ...[
-                          Icon(icon, size: 18, color: iconColor),
+                          GlyphIcon(icon!, size: 18, color: iconColor),
                           const SizedBox(width: 6),
                         ],
                         Flexible(
@@ -126,7 +128,7 @@ class CategoryFilterBar extends StatelessWidget {
     final children = <Widget>[
       FilterPill(
         label: 'Filtre',
-        icon: Icons.tune_rounded,
+        icon: const AppGlyph.icon(AppIcons.filter),
         selected: count > 0,
         onTap: onOpenFilters,
         semanticLabel: count > 0 ? 'Filtre, $count etkin' : 'Filtre',
@@ -144,7 +146,7 @@ class CategoryFilterBar extends StatelessWidget {
         FilterPill(
           key: ValueKey('cat-${c.id}'),
           label: c.name,
-          icon: c.icon,
+          icon: c.glyph,
           selected: filter.categories.contains(c.id),
           onTap: () => onToggleCategory(c.id),
         ),

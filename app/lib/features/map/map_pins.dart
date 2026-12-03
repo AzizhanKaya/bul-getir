@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/category.dart';
 import '../../data/models/item.dart';
+import '../../core/widgets/glyph_icon.dart';
 
 /// İlan iğnesi: türe göre renkli (Kayıp turuncu, Bulundu mavi) damla, içinde
 /// kategori ikonu. Seçilince büyür.
@@ -20,7 +21,7 @@ class ItemPin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = Category.iconForItem(item);
+    final glyph = Category.glyphForItem(item);
     return Semantics(
       button: true,
       selected: selected,
@@ -44,7 +45,7 @@ class ItemPin extends StatelessWidget {
                   alignment: Alignment.topCenter,
                   child: SizedBox.square(
                     dimension: pinSize.width,
-                    child: Icon(icon, size: 17, color: Colors.white),
+                    child: GlyphIcon(glyph, size: 17, color: Colors.white),
                   ),
                 ),
               ),

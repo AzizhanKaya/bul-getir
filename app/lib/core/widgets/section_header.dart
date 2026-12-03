@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'grouped.dart';
 
-/// Bölüm başlığı: küçük, kalın, isteğe bağlı sağ eylem.
+/// iOS liste bölüm başlığı: küçük, büyük harfli, ikincil renk; isteğe bağlı sağ eylem.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.action, this.padding});
   final String title;
@@ -11,15 +12,14 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
     return Padding(
-      padding: padding ?? const EdgeInsets.fromLTRB(Gap.lg, Gap.xl, Gap.lg, Gap.sm),
+      padding: padding ?? const EdgeInsets.fromLTRB(Gap.page + Gap.lg, Gap.xl, Gap.page, 6),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
-            child: Text(title.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase(),
-                style: theme.textTheme.labelSmall?.copyWith(
-                    letterSpacing: 0.8, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant)),
+            child: Text(trUpper(title), style: AppText.footnote.copyWith(color: p.secondaryLabel)),
           ),
           ?action,
         ],

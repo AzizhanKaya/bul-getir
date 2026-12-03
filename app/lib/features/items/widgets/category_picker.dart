@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/category.dart';
 import '../../../data/models/item.dart';
+import '../../../core/widgets/glyph_icon.dart';
 
 /// Kategori seçimi: ikonlu, üç sütunlu kutucuklar.
 class CategoryPicker extends StatelessWidget {
@@ -112,7 +113,7 @@ class _CategoryTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(category.icon, size: 26, color: selected ? accent : scheme.onSurfaceVariant),
+                  GlyphIcon(category.glyph, size: 26, color: selected ? accent : scheme.onSurfaceVariant),
                   const SizedBox(height: 6),
                   Text(
                     category.name,

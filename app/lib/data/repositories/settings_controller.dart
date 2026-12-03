@@ -13,7 +13,8 @@ class SettingsController extends ChangeNotifier {
   static const _kNotifyMessages = 'app.notify_messages';
   static const _kOnboarded = 'app.onboarded';
 
-  ThemeMode _themeMode = ThemeMode.system;
+  // Varsayılan açık görünüm: uygulama çoğunlukla gündüz, dışarıda kullanılıyor.
+  ThemeMode _themeMode = ThemeMode.light;
   bool _notifyMatches = true;
   bool _notifyMessages = true;
   bool _onboarded = false;
@@ -27,7 +28,8 @@ class SettingsController extends ChangeNotifier {
     _themeMode = switch (await _db.getSetting(_kTheme)) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
+      'system' => ThemeMode.system,
+      _ => ThemeMode.light,
     };
     _notifyMatches = (await _db.getSetting(_kNotifyMatches)) != 'false';
     _notifyMessages = (await _db.getSetting(_kNotifyMessages)) != 'false';

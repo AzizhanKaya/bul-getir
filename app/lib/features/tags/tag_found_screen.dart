@@ -11,6 +11,7 @@ import '../../data/models/qr_tag.dart';
 import '../../data/repositories/auth_controller.dart';
 import '../../data/repositories/tag_repository.dart';
 import 'tag_utils.dart';
+import '../../core/widgets/glyph_icon.dart';
 
 /// Okutulan etiket (QR okutma veya `bulgetir://app/tag/<id>` derin bağlantısı).
 /// Bulan kişi sahibine haber verir ve sohbet başlar; telefon numarası görünmez.
@@ -157,7 +158,7 @@ class _TagFoundScreenState extends State<TagFoundScreen> {
                               color: scheme.tertiaryContainer,
                               borderRadius: BorderRadius.circular(Gap.radius),
                             ),
-                            child: Icon(category.icon, color: AppColors.found, size: 26),
+                            child: GlyphIcon(category.glyph, color: AppColors.found, size: 26),
                           ),
                           const SizedBox(width: Gap.md),
                           Expanded(

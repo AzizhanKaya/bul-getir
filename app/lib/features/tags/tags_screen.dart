@@ -11,6 +11,7 @@ import '../../data/models/item.dart' show SyncStatus;
 import '../../data/models/qr_tag.dart';
 import '../../data/repositories/tag_repository.dart';
 import 'widgets/tag_qr.dart';
+import '../../core/widgets/glyph_icon.dart';
 
 /// "QR etiketlerim": kullanıcının oluşturduğu etiketler.
 class TagsScreen extends StatefulWidget {
@@ -200,7 +201,7 @@ class TagTile extends StatelessWidget {
                       const SizedBox(height: Gap.xs),
                       Row(
                         children: [
-                          Icon(category.icon, size: 15, color: muted),
+                          GlyphIcon(category.glyph, size: 15, color: muted),
                           const SizedBox(width: Gap.xs),
                           Flexible(
                             child: Text(

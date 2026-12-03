@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import 'filter_bar.dart';
+import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/glyph_icon.dart';
 
 /// Yuvarlatılmış arama kutusu.
 ///
@@ -222,7 +224,7 @@ class _RecentSearches extends StatelessWidget {
                 FilterPill(
                   key: ValueKey('recent-$q'),
                   label: q,
-                  icon: Icons.history_rounded,
+                  icon: const AppGlyph.icon(AppIcons.time),
                   onTap: () => onUse(q),
                 ),
             ],

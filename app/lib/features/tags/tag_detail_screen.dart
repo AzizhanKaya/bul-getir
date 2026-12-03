@@ -14,6 +14,7 @@ import '../../data/repositories/tag_repository.dart';
 import 'tag_form_screen.dart';
 import 'widgets/sticker_export.dart';
 import 'widgets/tag_sticker.dart';
+import '../../core/widgets/glyph_icon.dart';
 
 /// Etiketin QR kodu: yazdırılabilir etiket, paylaşma/kaydetme ve düzenleme.
 class TagDetailScreen extends StatefulWidget {
@@ -214,7 +215,7 @@ class _FinderPreview extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(category.icon, size: 20, color: muted),
+                GlyphIcon(category.glyph, size: 20, color: muted),
                 const SizedBox(width: Gap.sm),
                 Expanded(child: Text(tag.label, style: theme.textTheme.titleSmall)),
               ],

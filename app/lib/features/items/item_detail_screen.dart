@@ -26,6 +26,7 @@ import 'item_texts.dart';
 import 'widgets/mini_map.dart';
 import 'widgets/photo_viewer.dart';
 import 'widgets/report_sheet.dart';
+import '../../core/widgets/glyph_icon.dart';
 
 /// İlan detayı. SQLite'taki kaydı canlı izler; yerelde yoksa sunucudan getirir.
 class ItemDetailScreen extends StatefulWidget {
@@ -480,7 +481,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               children: [
                 _InfoRow(
                   leading: _IconBox(
-                    icon: category.icon,
+                    icon: category.glyph,
                     color: AppColors.forType(item.type),
                     background: AppColors.softForType(item.type, theme.brightness),
                   ),
@@ -489,13 +490,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 ),
                 const Divider(indent: 64),
                 _InfoRow(
-                  leading: const _IconBox(icon: Icons.event_outlined),
+                  leading: const _IconBox(icon: AppGlyph.icon(Icons.event_outlined)),
                   label: ItemFormRules.eventDateLabel(item.type),
                   value: Fmt.date(item.eventDate),
                 ),
                 const Divider(indent: 64),
                 _InfoRow(
-                  leading: const _IconBox(icon: Icons.place_outlined),
+                  leading: const _IconBox(icon: AppGlyph.icon(Icons.place_outlined)),
                   label: 'Yer',
                   value: item.locationName.isNotEmpty ? item.locationName : 'Belirtilmedi',
                   muted: item.locationName.isEmpty,
@@ -735,7 +736,7 @@ class _Note extends StatelessWidget {
 class _IconBox extends StatelessWidget {
   const _IconBox({required this.icon, this.color, this.background});
 
-  final IconData icon;
+  final AppGlyph icon;
   final Color? color;
   final Color? background;
 
@@ -749,7 +750,7 @@ class _IconBox extends StatelessWidget {
         color: background ?? scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(Gap.radiusSm),
       ),
-      child: Icon(icon, size: 20, color: color ?? scheme.onSurfaceVariant),
+      child: GlyphIcon(icon, size: 20, color: color ?? scheme.onSurfaceVariant),
     );
   }
 }

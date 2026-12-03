@@ -8,6 +8,7 @@ import '../../core/widgets/section_header.dart';
 import '../../data/models/category.dart';
 import '../../data/models/qr_tag.dart';
 import '../../data/repositories/tag_repository.dart';
+import '../../core/widgets/glyph_icon.dart';
 
 /// Yeni QR etiket oluşturma / mevcut etiketi düzenleme.
 ///
@@ -276,7 +277,7 @@ class _CategoryPicker extends StatelessWidget {
               return ChoiceChip(
                 selected: isSelected,
                 onSelected: onChanged == null ? null : (_) => onChanged!(c.id),
-                avatar: Icon(c.icon, size: 18, color: isSelected ? Colors.white : scheme.onSurfaceVariant),
+                avatar: GlyphIcon(c.glyph, size: 18, color: isSelected ? Colors.white : scheme.onSurfaceVariant),
                 label: Text(c.name),
                 labelStyle: TextStyle(color: fg, fontWeight: FontWeight.w600),
               );
