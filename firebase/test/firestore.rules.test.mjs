@@ -258,6 +258,15 @@ describe('conversations', () => {
     await assertFails(setDoc(doc(ayse(), 'conversations/x3'), conversation({ participants: ['ayse', 'ayse'] })));
   });
 
+  it('katılımcılar ve konu sohbet kimliğiyle eşleşmeli', async () => {
+    // Başka bir çiftin sohbet kimliği önceden kapatılamaz.
+    await assertFails(setDoc(doc(ayse(), 'conversations/item1_mehmet_zeynep'), conversation({ id: 'item1_mehmet_zeynep' })));
+    await assertFails(setDoc(doc(ayse(), 'conversations/item2_ayse_mehmet'), conversation({ id: 'item2_ayse_mehmet' })));
+    await assertFails(setDoc(doc(ayse(), 'conversations/rastgele'), conversation({ id: 'rastgele' })));
+    await assertSucceeds(setDoc(doc(ayse(), `conversations/${conversationId}`),
+      conversation({ participants: ['mehmet', 'ayse'] })));
+  });
+
   it('yalnızca taraflar okur; listelemede katılımcı filtresi gerekir', async () => {
     await seed(`conversations/${conversationId}`, conversation());
     await assertSucceeds(getDoc(doc(mehmet(), `conversations/${conversationId}`)));

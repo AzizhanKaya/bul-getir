@@ -164,12 +164,24 @@ service cloud.firestore {
       return afterWrite ? getAfter(path).data.participants : get(path).data.participants;
     }
 
+    function participantsMatchId(conversationId, d) {
+      let parts = conversationId.split('_');
+      return parts.size() == 3
+        && d.subjectId == parts[0]
+        && ((d.participants[0] == parts[1] && d.participants[1] == parts[2])
+          || (d.participants[0] == parts[2] && d.participants[1] == parts[1]));
+    }
     match /conversations/{conversationId} {
       allow get: if signedIn() && (resource == null
         ? request.auth.uid in conversationId.split('_')
         : request.auth.uid in existing().participants);
       allow list: if signedIn() && request.auth.uid in existing().participants;
-      allow create: if signedIn() && validParticipants(incoming().participants);
+      // Kimlik `<konu>_<uidA>_<uidB>` biçimindedir (Conversation.idFor); başka
+      // bir çiftin kimliğini önceden kapatmayı önlemek için katılımcılar ve
+      // konu kimlikle eşleşmek zorundadır.
+      allow create: if signedIn()
+        && validParticipants(incoming().participants)
+        && participantsMatchId(conversationId, incoming());
       allow update: if signedIn()
         && request.auth.uid in existing().participants
         && incoming().participants == existing().participants;
