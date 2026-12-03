@@ -56,6 +56,10 @@ class AppServices {
 
   String? _sessionUid;
 
+  /// Oturum geçişleri sırayla çalışır: önceki oturumun durdurulması ve yerel
+  /// verilerinin silinmesi bitmeden yeni oturum başlamaz.
+  Future<void> _sessionQueue = Future<void>.value();
+
   static Future<AppServices> create() async {
     final db = await AppDatabase.open();
     final localPhotos = await LocalPhotoStore.create();
@@ -123,8 +127,10 @@ class AppServices {
     if (uid == _sessionUid) return;
     final previous = _sessionUid;
     _sessionUid = uid;
-    if (previous != null) unawaited(_endSession());
-    if (uid != null) unawaited(_startSession(uid));
+    _sessionQueue = _sessionQueue.then((_) async {
+      if (previous != null) await _guard('session.end', _endSession);
+      if (uid != null) await _guard('session.start', () => _startSession(uid));
+    });
   }
 
   Future<void> _startSession(String uid) async {
@@ -149,7 +155,7 @@ class AppServices {
     await _guard('chat.stop', chat.stop);
     await _guard('notifications.stop', notifications.stop);
     await _guard('sync.stop', sync.stop);
-    await db.clearUserData();
+    await _guard('db.clearUserData', db.clearUserData);
   }
 
   static Future<void> _guard(String label, Future<void> Function() fn) async {
