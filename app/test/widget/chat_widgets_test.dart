@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:bul_getir/core/theme/app_theme.dart';
+import 'package:bul_getir/core/widgets/app_icons.dart';
+import 'package:bul_getir/core/widgets/grouped.dart' show trUpper;
 import 'package:bul_getir/data/models/chat_message.dart';
 import 'package:bul_getir/data/models/conversation.dart';
 import 'package:bul_getir/data/models/item.dart';
@@ -10,6 +12,7 @@ import 'package:bul_getir/features/chat/conversations_screen.dart';
 import 'package:bul_getir/features/chat/widgets/chat_day.dart';
 import 'package:bul_getir/features/chat/widgets/conversation_tile.dart';
 import 'package:bul_getir/features/chat/widgets/message_bubble.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator, CupertinoTextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,15 +111,24 @@ void main() {
       expect(chatDayLabel(DateTime(2025, 12, 31), now: now), '31 Aralık 2025');
     });
 
-    test('Türkçe büyük harf', () {
-      expect(upperTr('3 Nisan'), '3 NİSAN');
-      expect(upperTr('Dün'), 'DÜN');
-      expect(upperTr('Aralık'), 'ARALIK');
+    test('Türkçe büyük harf (bildirim gün başlıkları)', () {
+      expect(trUpper('3 Nisan'), '3 NİSAN');
+      expect(trUpper('Dün'), 'DÜN');
+      expect(trUpper('Aralık'), 'ARALIK');
     });
 
-    testWidgets('ayraç metni gösterir', (tester) async {
-      await tester.pumpWidget(_wrap(DaySeparator(date: DateTime(2026, 12, 13), now: now)));
-      expect(find.text('Dün'), findsOneWidget);
+    testWidgets('ayraç gün ve saati gösterir', (tester) async {
+      await tester.pumpWidget(_wrap(DaySeparator(date: DateTime(2026, 12, 13, 17, 56), now: now)));
+      expect(find.textContaining('Dün', findRichText: true), findsOneWidget);
+      expect(find.textContaining('17:56', findRichText: true), findsOneWidget);
+    });
+
+    test('15 dakikalık aradan sonra yeni zaman ayracı', () {
+      final a = DateTime(2026, 12, 14, 9, 0);
+      expect(startsTimeSection(null, a), isTrue);
+      expect(startsTimeSection(a, a.add(const Duration(minutes: 14))), isFalse);
+      expect(startsTimeSection(a, a.add(const Duration(minutes: 15))), isTrue);
+      expect(startsTimeSection(DateTime(2026, 12, 13, 23, 59), DateTime(2026, 12, 14, 0, 1)), isTrue);
     });
   });
 
@@ -132,40 +144,54 @@ void main() {
   });
 
   group('mesaj balonu', () {
-    testWidgets('benim mesajım vurgu renginde, saat altta', (tester) async {
-      final theme = AppTheme.light();
-      await tester.pumpWidget(_wrap(MessageBubble(message: _msg('1'), isMine: true), theme: theme));
-      expect(find.text('Cüzdan bende, kütüphane girişinde buluşalım mı?'), findsOneWidget);
-      expect(find.text('09:41'), findsOneWidget);
-      final box = tester.widget<Container>(find
-          .ancestor(of: find.text('Cüzdan bende, kütüphane girişinde buluşalım mı?'), matching: find.byType(Container))
-          .first);
-      final deco = box.decoration! as BoxDecoration;
-      expect(deco.color, theme.colorScheme.primary);
+    Finder bubbleBox() => find
+        .ancestor(of: find.text('Cüzdan bende, kütüphane girişinde buluşalım mı?'), matching: find.byType(Container))
+        .first;
+
+    testWidgets('benim mesajım vurgu renginde ve beyaz yazılı', (tester) async {
+      await tester.pumpWidget(_wrap(MessageBubble(message: _msg('1'), isMine: true)));
+      final deco = tester.widget<Container>(bubbleBox()).decoration! as BoxDecoration;
+      expect(deco.color, AppPalette.light.tint);
       final radius = deco.borderRadius! as BorderRadius;
       expect(radius.bottomRight.x, MessageBubble.tailRadius);
       expect(radius.bottomLeft.x, MessageBubble.radius);
-    });
-
-    testWidgets('karşı tarafın mesajı solda ve yüzey renginde', (tester) async {
-      final theme = AppTheme.dark();
-      await tester.pumpWidget(_wrap(MessageBubble(message: _msg('1', sender: 'u2'), isMine: false), theme: theme));
-      final box = tester.widget<Container>(find
-          .ancestor(of: find.text('Cüzdan bende, kütüphane girişinde buluşalım mı?'), matching: find.byType(Container))
-          .first);
-      final deco = box.decoration! as BoxDecoration;
-      expect(deco.color, theme.colorScheme.surfaceContainerHigh);
-      expect((deco.borderRadius! as BorderRadius).bottomLeft.x, MessageBubble.tailRadius);
-    });
-
-    testWidgets('grup içindeki balonda saat gösterilmez', (tester) async {
-      await tester.pumpWidget(_wrap(MessageBubble(message: _msg('1'), isMine: true, tail: false)));
+      final text = tester.widget<Text>(find.text('Cüzdan bende, kütüphane girişinde buluşalım mı?'));
+      expect(text.style?.color, AppPalette.light.onTint);
+      // Saat balonun altında değil, zaman ayracında gösterilir.
       expect(find.text('09:41'), findsNothing);
     });
 
-    testWidgets('gönderilmeyi bekleyen mesajda saat simgesi', (tester) async {
+    testWidgets('karşı tarafın mesajı gri (açık ve koyu)', (tester) async {
+      await tester.pumpWidget(_wrap(MessageBubble(message: _msg('1', sender: 'u2'), isMine: false)));
+      var deco = tester.widget<Container>(bubbleBox()).decoration! as BoxDecoration;
+      expect(deco.color, const Color(0xFFE9E9EB));
+      expect((deco.borderRadius! as BorderRadius).bottomLeft.x, MessageBubble.tailRadius);
+
+      await tester.pumpWidget(
+          _wrap(MessageBubble(message: _msg('1', sender: 'u2'), isMine: false), theme: AppTheme.dark()));
+      await tester.pumpAndSettle();
+      deco = tester.widget<Container>(bubbleBox()).decoration! as BoxDecoration;
+      expect(deco.color, const Color(0xFF26262A));
+      final text = tester.widget<Text>(find.text('Cüzdan bende, kütüphane girişinde buluşalım mı?'));
+      expect(text.style?.color, AppPalette.dark.label);
+    });
+
+    testWidgets('grup içindeki balon: köşeler yuvarlak, 2 pt aralık', (tester) async {
+      await tester.pumpWidget(_wrap(MessageBubble(message: _msg('1'), isMine: true, tail: false)));
+      final deco = tester.widget<Container>(bubbleBox()).decoration! as BoxDecoration;
+      expect((deco.borderRadius! as BorderRadius).bottomRight.x, MessageBubble.radius);
+      final pad = tester.widget<Padding>(find
+          .ancestor(of: find.byType(Column), matching: find.byType(Padding))
+          .first);
+      expect(pad.padding, const EdgeInsets.only(bottom: MessageBubble.runGap));
+    });
+
+    testWidgets('son mesajım gönderilirken "Gönderiliyor…"', (tester) async {
+      await tester.pumpWidget(_wrap(
+          MessageBubble(message: _msg('1', sync: SyncStatus.pending), isMine: true, showStatus: true)));
+      expect(find.text('Gönderiliyor…'), findsOneWidget);
       await tester.pumpWidget(_wrap(MessageBubble(message: _msg('1', sync: SyncStatus.pending), isMine: true)));
-      expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
+      expect(find.text('Gönderiliyor…'), findsNothing);
     });
 
     testWidgets('gönderilemeyen mesaj tekrar denenebilir', (tester) async {
@@ -175,32 +201,46 @@ void main() {
         isMine: true,
         onRetry: () => retried++,
       )));
-      expect(find.text('Gönderilemedi. Tekrar dene'), findsOneWidget);
-      await tester.tap(find.text('Gönderilemedi. Tekrar dene'));
+      expect(find.text('Gönderilemedi · Tekrar deneyin'), findsOneWidget);
+      await tester.tap(find.text('Gönderilemedi · Tekrar deneyin'));
       expect(retried, 1);
-      expect(tester.getSize(find.byType(InkWell)).height, greaterThanOrEqualTo(44));
+      final target = find.ancestor(of: find.text('Gönderilemedi · Tekrar deneyin'), matching: find.byType(GestureDetector));
+      expect(tester.getSize(target.first).height, greaterThanOrEqualTo(44));
+      final label = tester.widget<Text>(find.text('Gönderilemedi · Tekrar deneyin'));
+      expect(label.style?.color, AppPalette.light.danger);
     });
   });
 
   group('sohbet satırı', () {
     final now = DateTime(2026, 12, 14, 12);
 
-    testWidgets('okunmamış rozeti ve konu', (tester) async {
+    testWidgets('okunmamış noktası, konu ve saat', (tester) async {
       await tester.pumpWidget(_wrap(ConversationTile(conversation: _conv('c1', unread: 3), me: 'me', now: now)));
       expect(find.text('Ayşe Yılmaz'), findsOneWidget);
       expect(find.text('Siyah deri cüzdan'), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
       expect(find.text('09:41'), findsOneWidget);
-      expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
+      expect(find.byType(UnreadDot), findsOneWidget);
+      // Türü bilinmeyen ilan: arşiv kutusu ikonu.
+      expect(find.byIcon(AppIcons.listing), findsOneWidget);
+      expect(find.byIcon(AppIcons.forward), findsOneWidget);
     });
 
-    testWidgets('son mesaj benimse "Sen:" öneki, QR etiket ikonu', (tester) async {
+    testWidgets('ilan türü biliniyorsa Kayıp/Bulundu ikonu', (tester) async {
+      await tester.pumpWidget(_wrap(
+          ConversationTile(conversation: _conv('c1'), me: 'me', now: now, itemType: ItemType.found)));
+      expect(find.byIcon(AppIcons.found), findsOneWidget);
+      await tester.pumpWidget(_wrap(
+          ConversationTile(conversation: _conv('c1'), me: 'me', now: now, itemType: ItemType.lost)));
+      expect(find.byIcon(AppIcons.lost), findsOneWidget);
+    });
+
+    testWidgets('son mesaj benimse "Siz:" öneki, QR etiket ikonu', (tester) async {
       await tester.pumpWidget(_wrap(ConversationTile(
           conversation: _conv('c1', sender: 'me', type: 'tag', at: DateTime(2026, 12, 13, 18)), me: 'me', now: now)));
-      expect(find.textContaining('Sen: ', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Siz: ', findRichText: true), findsOneWidget);
       expect(find.text('Dün'), findsOneWidget);
-      expect(find.byIcon(Icons.qr_code_2_rounded), findsOneWidget);
-      expect(find.byType(UnreadCountBadge), findsNothing);
+      expect(find.byIcon(AppIcons.qr), findsOneWidget);
+      expect(find.byType(UnreadDot), findsNothing);
     });
   });
 
@@ -213,15 +253,16 @@ void main() {
     testWidgets('boş durum', (tester) async {
       await tester.pumpWidget(screen(Stream.value(const [])));
       await tester.pump();
-      expect(find.text('Henüz mesajın yok'), findsOneWidget);
-      expect(find.text('Bir ilanın detayından ilan sahibine yazabilirsin.'), findsOneWidget);
+      expect(find.text('Henüz mesajınız yok'), findsOneWidget);
+      expect(find.text('Bir ilanın ayrıntısından ilan sahibine yazabilirsiniz.'), findsOneWidget);
+      expect(find.text('Mesajlar'), findsWidgets);
     });
 
     testWidgets('sohbetleri listeler', (tester) async {
       final controller = StreamController<List<Conversation>>();
       addTearDown(controller.close);
       await tester.pumpWidget(screen(controller.stream));
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
       controller.add([_conv('c1', unread: 2), _conv('c2')]);
       await tester.pump();
       expect(find.byType(ConversationTile), findsNWidgets(2));
@@ -244,17 +285,22 @@ void main() {
       expect(repo.activeConversationId, 'c1');
       expect(repo.markReadCalls, greaterThanOrEqualTo(1));
       expect(find.text('Ayşe Yılmaz'), findsOneWidget);
-      expect(find.text('İlan hakkında'), findsOneWidget);
-      expect(find.text('Bugün'), findsOneWidget);
+      expect(find.text('İlan hakkında'), findsNothing);
+      expect(find.text('Siyah deri cüzdan'), findsWidgets);
+      expect(find.textContaining('Bugün', findRichText: true), findsOneWidget);
       expect(find.byType(MessageBubble), findsNWidgets(2));
-      expect(find.textContaining('Telefon numaranı paylaşmadan'), findsOneWidget);
+      expect(find.textContaining('Telefon numaranızı paylaşmadan', findRichText: true), findsOneWidget);
+      expect(find.text('Gönderiliyor…'), findsOneWidget);
 
-      IconButton send() => tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.send_rounded));
-      expect(send().onPressed, isNull);
-      await tester.enterText(find.byType(TextField), '  Yarın 12:00 uygun  ');
+      Icon send() => tester.widget<Icon>(find.byIcon(AppIcons.send));
+      expect(send().color, AppPalette.light.tertiaryLabel);
+      await tester.tap(find.byKey(const ValueKey('send-button')));
       await tester.pump();
-      expect(send().onPressed, isNotNull);
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      expect(repo.sent, isEmpty);
+      await tester.enterText(find.byType(CupertinoTextField), '  Yarın 12:00 uygun  ');
+      await tester.pump();
+      expect(send().color, AppPalette.light.tint);
+      await tester.tap(find.byKey(const ValueKey('send-button')));
       await tester.pump();
       expect(repo.sent, ['Yarın 12:00 uygun']);
       expect(find.text('  Yarın 12:00 uygun  '), findsNothing);

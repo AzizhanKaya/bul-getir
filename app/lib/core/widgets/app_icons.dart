@@ -84,6 +84,11 @@ class AppIcons {
   static const IconData torchOn = CupertinoIcons.lightbulb_fill;
   static const IconData keyboard = CupertinoIcons.keyboard;
   static const IconData noCamera = CupertinoIcons.camera_rotate;
+  static const IconData paste = CupertinoIcons.doc_on_clipboard;
+  static const IconData paused = CupertinoIcons.pause_circle;
+
+  /// Türü bilinmeyen ilan (sohbet konusu).
+  static const IconData listing = CupertinoIcons.archivebox;
 
   // Profil ve ayarlar
   static const IconData myItems = CupertinoIcons.square_list;

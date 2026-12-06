@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator, CupertinoTextField;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/badges.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/ios_page.dart';
 import '../../core/widgets/item_photo.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../data/models/chat_message.dart';
@@ -17,7 +20,8 @@ import '../../data/repositories/item_repository.dart';
 import 'widgets/chat_day.dart';
 import 'widgets/message_bubble.dart';
 
-/// Tek bir sohbet: konu şeridi, mesaj balonları ve mesaj yazma alanı.
+/// Tek bir sohbet (iMessage düzeni): konu şeridi, mesaj balonları ve mesaj
+/// yazma alanı.
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key, required this.conversationId});
 
@@ -104,8 +108,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients || _scroll.offset <= 0) return;
-      _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
+      if (!mounted || !_scroll.hasClients || _scroll.offset <= 0) return;
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        _scroll.jumpTo(0);
+      } else {
+        _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
+      }
     });
   }
 
@@ -119,7 +127,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       if (_input.text.isEmpty) _input.text = text;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e is ChatFailure ? e.message : 'Mesaj gönderilemedi. Tekrar dene.')),
+        SnackBar(
+          content: Text(e is ChatFailure
+              ? e.message
+              : 'Mesaj gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.'),
+        ),
       );
     }
   }
@@ -143,42 +155,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         final me = _chat.currentUserId;
         if (c == null) {
           final missing = _lookupDone && snap.connectionState == ConnectionState.active;
-          return Scaffold(
-            appBar: AppBar(title: const Text('Sohbet')),
+          return InlinePage(
+            title: 'Sohbet',
+            grouped: false,
             body: missing
                 ? const EmptyState(
-                    icon: Icons.forum_outlined,
+                    icon: AppIcons.chat,
                     title: 'Sohbet bulunamadı',
-                    message: 'Bu sohbet silinmiş olabilir ya da internet bağlantın yok.',
+                    message: 'Bu sohbet silinmiş olabilir ya da internet bağlantınız yok. '
+                        'Bağlantınızı kontrol edip tekrar deneyin.',
                   )
-                : const Center(child: CircularProgressIndicator()),
+                : const Center(child: CupertinoActivityIndicator()),
           );
         }
         final name = c.otherUserName(me);
-        return Scaffold(
-          appBar: AppBar(
-            titleSpacing: 0,
-            title: Row(
-              children: [
-                UserAvatar(name: name, size: 36),
-                const SizedBox(width: Gap.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                      Text(c.subjectTitle,
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+        return InlinePage(
+          title: name,
+          grouped: false,
+          titleWidget: _ChatTitle(name: name, subject: _subjectTitle(c)),
           body: Column(
             children: [
               _SubjectStrip(conversation: c, onTap: c.subjectType == 'item' ? () => _openSubject(c) : null),
@@ -193,18 +187,25 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Widget _buildMessages(String me) {
     final messages = _messages;
-    if (messages == null) return const Center(child: CircularProgressIndicator());
+    if (messages == null) return const Center(child: CupertinoActivityIndicator());
 
-    // Kronolojik sıra: bilgi notu, gün ayraçları ve balonlar. Liste ters
+    String? lastMineId;
+    for (final m in messages.reversed) {
+      if (m.senderId == me) {
+        lastMineId = m.id;
+        break;
+      }
+    }
+
+    // Kronolojik sıra: gizlilik notu, zaman ayraçları ve balonlar. Liste ters
     // çizilir ki en yeni mesaj altta olsun ve klavye açılınca görünür kalsın.
-    final entries = <Widget>[const _SafetyNote()];
+    final entries = <Widget>[const _PrivacyHint()];
     for (var i = 0; i < messages.length; i++) {
       final m = messages[i];
       final prev = i > 0 ? messages[i - 1] : null;
       final next = i + 1 < messages.length ? messages[i + 1] : null;
-      if (prev == null || !isSameDay(prev.createdAt, m.createdAt)) {
-        entries.add(DaySeparator(key: ValueKey('day_${m.createdAt.year}_${m.createdAt.month}_${m.createdAt.day}'),
-            date: m.createdAt));
+      if (startsTimeSection(prev?.createdAt, m.createdAt)) {
+        entries.add(DaySeparator(key: ValueKey('time_${m.id}'), date: m.createdAt));
       }
       final mine = m.senderId == me;
       entries.add(Align(
@@ -214,19 +215,62 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           message: m,
           isMine: mine,
           tail: isGroupTail(m, next),
+          showStatus: m.id == lastMineId,
           onRetry: () => _chat.retryMessage(m.id),
         ),
       ));
     }
-    if (messages.isEmpty) entries.add(const _NoMessagesHint());
 
     return ListView.builder(
       controller: _scroll,
       reverse: true,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(Gap.md, Gap.sm, Gap.md, Gap.sm),
+      padding: const EdgeInsets.fromLTRB(Gap.md, Gap.sm, Gap.md, Gap.xs),
       itemCount: entries.length,
       itemBuilder: (context, i) => entries[entries.length - 1 - i],
+    );
+  }
+}
+
+String _subjectTitle(Conversation c) =>
+    c.subjectTitle.isNotEmpty ? c.subjectTitle : (c.subjectType == 'tag' ? 'QR etiket' : 'İlan');
+
+/// Gezinme çubuğu başlığı: küçük avatar, ad ve sohbetin konusu.
+class _ChatTitle extends StatelessWidget {
+  const _ChatTitle({required this.name, required this.subject});
+  final String name;
+  final String subject;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return Semantics(
+      header: true,
+      label: '$name, $subject',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          UserAvatar(name: name, size: 30),
+          const SizedBox(width: Gap.sm),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.subheadline.copyWith(color: p.label, fontWeight: FontWeight.w600)),
+                Text(subject,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption1.copyWith(color: p.secondaryLabel)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -285,63 +329,66 @@ class _SubjectStripState extends State<_SubjectStrip> {
   }
 
   Widget _strip(BuildContext context, Item? item) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final p = AppPalette.of(context);
     final c = widget.conversation;
     final isTag = c.subjectType == 'tag';
-    final title = item?.title ?? (c.subjectTitle.isNotEmpty ? c.subjectTitle : (isTag ? 'QR etiket' : 'İlan'));
+    final title = item?.title ?? _subjectTitle(c);
 
-    Widget leading;
-    if (item != null) {
-      leading = ItemPhoto(item: item, size: 40);
-    } else {
-      leading = Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(Gap.radiusSm),
-        ),
-        child: Icon(isTag ? Icons.qr_code_2_rounded : Icons.inventory_2_outlined,
-            size: 20, color: scheme.onSurfaceVariant),
-      );
-    }
+    const thumb = 36.0;
+    final Widget leading = item != null
+        ? ItemPhoto(item: item, size: thumb, borderRadius: 6)
+        : Container(
+            width: thumb,
+            height: thumb,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: p.tertiaryFill, borderRadius: BorderRadius.circular(6)),
+            child: Icon(isTag ? AppIcons.qr : AppIcons.listing, size: 18, color: p.secondaryLabel),
+          );
 
-    return Material(
-      color: scheme.surface,
-      child: InkWell(
-        onTap: widget.onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.sm),
-          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
-          child: Row(
-            children: [
-              leading,
-              const SizedBox(width: Gap.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(isTag ? 'QR etiket hakkında' : 'İlan hakkında',
-                        style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
-                    const SizedBox(height: 2),
-                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall),
-                  ],
+    final Widget? badge = item == null
+        ? null
+        : item.status == ItemStatus.resolved
+            ? StatusBadge(item.status, dense: true)
+            : TypeBadge(item.type, dense: true);
+
+    return Semantics(
+      button: widget.onTap != null,
+      label: '${isTag ? 'QR etiket' : 'İlan'}: $title'
+          '${item != null ? ', ${item.status == ItemStatus.resolved ? item.status.label : item.type.label}' : ''}',
+      excludeSemantics: true,
+      child: Material(
+        color: p.cell,
+        child: InkWell(
+          onTap: widget.onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: Gap.sm),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.separator, width: 0.5))),
+            child: Row(
+              children: [
+                leading,
+                const SizedBox(width: Gap.md),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.subheadline.copyWith(color: p.label, fontWeight: FontWeight.w600)),
+                      if (isTag)
+                        Text('QR etiket', style: AppText.footnote.copyWith(color: p.secondaryLabel)),
+                    ],
+                  ),
                 ),
-              ),
-              if (item != null) ...[
-                const SizedBox(width: Gap.sm),
-                item.status == ItemStatus.resolved
-                    ? StatusBadge(item.status, dense: true)
-                    : TypeBadge(item.type, dense: true),
+                if (badge != null) ...[const SizedBox(width: Gap.sm), badge],
+                if (widget.onTap != null) ...[
+                  const SizedBox(width: Gap.sm),
+                  Icon(AppIcons.forward, size: 14, color: p.tertiaryLabel),
+                ],
               ],
-              if (widget.onTap != null) ...[
-                const SizedBox(width: Gap.xs),
-                Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -349,128 +396,125 @@ class _SubjectStripState extends State<_SubjectStrip> {
   }
 }
 
-/// Güvenlik notu (listenin en üstünde).
-class _SafetyNote extends StatelessWidget {
-  const _SafetyNote();
+/// Akışın en üstündeki küçük gizlilik notu.
+class _PrivacyHint extends StatelessWidget {
+  const _PrivacyHint();
+
+  static const String text = 'Telefon numaranızı paylaşmadan buradan anlaşabilirsiniz. '
+      'Teslim için kampüste kalabalık bir yer seçin.';
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final p = AppPalette.of(context);
+    final style = AppText.footnote.copyWith(color: p.secondaryLabel);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Gap.xs, Gap.sm, Gap.xs, Gap.xs),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.md),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(Gap.radius),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.shield_outlined, size: 18, color: scheme.primary),
-            const SizedBox(width: Gap.sm),
-            Expanded(
-              child: Text(
-                'Telefon numaranı paylaşmadan buradan anlaşabilirsin. '
-                'Teslim için kampüste kalabalık bir yer seçin.',
-                style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+      padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.md, Gap.xl, Gap.xs),
+      child: Semantics(
+        label: text,
+        excludeSemantics: true,
+        child: Text.rich(
+          TextSpan(children: [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Icon(AppIcons.shield, size: 13, color: p.secondaryLabel),
               ),
             ),
-          ],
+            const TextSpan(text: text),
+          ]),
+          textAlign: TextAlign.center,
+          style: style,
         ),
       ),
     );
   }
 }
 
-class _NoMessagesHint extends StatelessWidget {
-  const _NoMessagesHint();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Gap.xxl, horizontal: Gap.xl),
-      child: Text(
-        'Henüz mesaj yok. İlk mesajı sen yaz.',
-        textAlign: TextAlign.center,
-        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-      ),
-    );
-  }
-}
-
-/// Mesaj yazma alanı ve gönder düğmesi.
+/// Mesaj yazma alanı: kapsül metin alanı ve gönder düğmesi.
 class _InputBar extends StatelessWidget {
   const _InputBar({required this.controller, required this.onSend});
   final TextEditingController controller;
   final VoidCallback onSend;
 
+  /// Sayaç, sınıra bu kadar karakter kalınca görünür.
+  static const int _counterThreshold = 200;
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final p = AppPalette.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+        color: p.background,
+        border: Border(top: BorderSide(color: p.separator, width: 0.5)),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.md, Gap.sm, Gap.sm, Gap.sm),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  minLines: 1,
-                  maxLines: 5,
-                  maxLength: ChatRepository.maxLength,
-                  keyboardType: TextInputType.multiline,
-                  textCapitalization: TextCapitalization.sentences,
-                  buildCounter: (context, {required currentLength, required isFocused, required maxLength}) =>
-                      currentLength > (maxLength ?? 0) - 200
-                          ? Text('$currentLength/$maxLength', style: theme.textTheme.labelSmall)
-                          : null,
-                  decoration: InputDecoration(
-                    hintText: 'Mesaj yaz',
-                    isDense: true,
-                    filled: true,
-                    fillColor: scheme.surfaceContainerLow,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide(color: scheme.outlineVariant),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide(color: scheme.outlineVariant),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide(color: scheme.primary, width: 1.4),
+          padding: const EdgeInsets.fromLTRB(Gap.md, 2, Gap.xs, 2),
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) {
+              final canSend = value.text.trim().isNotEmpty;
+              final length = value.text.characters.length;
+              final showCounter = length > ChatRepository.maxLength - _counterThreshold;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Gap.xs),
+                      child: CupertinoTextField(
+                        controller: controller,
+                        placeholder: 'Mesaj',
+                        minLines: 1,
+                        maxLines: 5,
+                        maxLength: ChatRepository.maxLength,
+                        keyboardType: TextInputType.multiline,
+                        textCapitalization: TextCapitalization.sentences,
+                        cursorColor: p.tint,
+                        style: AppText.body.copyWith(color: p.label),
+                        placeholderStyle: AppText.body.copyWith(color: p.placeholder),
+                        padding: const EdgeInsets.fromLTRB(14, 7, 14, 7),
+                        suffix: showCounter
+                            ? Padding(
+                                padding: const EdgeInsets.only(right: 12, bottom: 9),
+                                child: Text(
+                                  '$length/${ChatRepository.maxLength}',
+                                  style: AppText.caption2.copyWith(
+                                    color: length >= ChatRepository.maxLength ? p.danger : p.secondaryLabel,
+                                  ),
+                                ),
+                              )
+                            : null,
+                        decoration: BoxDecoration(
+                          color: p.cell,
+                          border: Border.all(color: p.separator, width: 1),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: Gap.sm),
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: controller,
-                builder: (context, value, _) {
-                  final canSend = value.text.trim().isNotEmpty;
-                  return IconButton.filled(
-                    onPressed: canSend ? onSend : null,
-                    tooltip: 'Gönder',
-                    style: IconButton.styleFrom(minimumSize: const Size(46, 46)),
-                    icon: const Icon(Icons.send_rounded, size: 20),
-                  );
-                },
-              ),
-            ],
+                  Semantics(
+                    button: true,
+                    enabled: canSend,
+                    label: 'Gönder',
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: canSend ? onSend : null,
+                      child: SizedBox.square(
+                        key: const ValueKey('send-button'),
+                        dimension: Gap.minTap,
+                        child: Center(
+                          child: Icon(AppIcons.send, size: 32, color: canSend ? p.tint : p.tertiaryLabel),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formatters.dart';
 
 /// Gün başlığı metni: "Bugün", "Dün", "12 Aralık" veya "12 Aralık 2025".
 String chatDayLabel(DateTime d, {DateTime? now}) {
@@ -15,10 +16,16 @@ String chatDayLabel(DateTime d, {DateTime? now}) {
 /// İki tarih aynı takvim gününde mi.
 bool isSameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// Türkçe kurallarına uygun büyük harf ("Nisan" → "NİSAN").
-String upperTr(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
+/// Sohbette, mesajlar arasında bu kadar süre geçince yeni bir zaman ayracı
+/// çizilir (iMessage gibi).
+const Duration kChatTimeGap = Duration(minutes: 15);
 
-/// Sohbette günler arasındaki ortalanmış ayraç.
+/// [current] mesajının üstünde zaman ayracı gerekiyor mu: ilk mesaj, gün
+/// değişimi ya da [kChatTimeGap] kadar ara.
+bool startsTimeSection(DateTime? previous, DateTime current) =>
+    previous == null || !isSameDay(previous, current) || current.difference(previous) >= kChatTimeGap;
+
+/// Sohbetteki ortalanmış gün ve saat ayracı: "**Bugün** 17:56".
 class DaySeparator extends StatelessWidget {
   const DaySeparator({super.key, required this.date, this.now});
 
@@ -29,22 +36,22 @@ class DaySeparator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final p = AppPalette.of(context);
+    final day = chatDayLabel(date, now: now);
+    final time = Fmt.time(date);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Gap.md),
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.xs),
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: scheme.outlineVariant),
-          ),
-          child: Text(
-            chatDayLabel(date, now: now),
-            style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
+      padding: const EdgeInsets.fromLTRB(Gap.page, Gap.md, Gap.page, Gap.sm),
+      child: Semantics(
+        header: true,
+        label: '$day $time',
+        excludeSemantics: true,
+        child: Text.rich(
+          TextSpan(children: [
+            TextSpan(text: day, style: const TextStyle(fontWeight: FontWeight.w600)),
+            TextSpan(text: ' $time'),
+          ]),
+          textAlign: TextAlign.center,
+          style: AppText.footnote.copyWith(color: p.secondaryLabel),
         ),
       ),
     );
