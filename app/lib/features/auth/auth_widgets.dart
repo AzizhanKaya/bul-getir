@@ -1,62 +1,158 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/app_logo.dart';
 
-/// Uygulama işareti: turuncu zemin üzerinde büyüteç.
-class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 56});
-
-  final double size;
+/// Durum çubuğu yazılarını zemine göre (açıkta koyu, koyuda açık) ayarlar.
+/// Gezinme çubuğu olmayan giriş ekranları için.
+class StatusBarStyle extends StatelessWidget {
+  const StatusBarStyle({super.key, required this.child});
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppColors.lost,
-        borderRadius: BorderRadius.circular(size * 0.3),
-      ),
-      child: Icon(Icons.travel_explore_rounded, color: Colors.white, size: size * 0.56),
+    final dark = AppPalette.of(context).isDark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: child,
     );
   }
 }
 
-/// Giriş ekranının üstündeki lacivert bant (sunumdaki kapak slaytı gibi).
+/// Giriş akışının üst kısmı: uygulama simgesi, ad ve tek satırlık açıklama.
 class AuthHeader extends StatelessWidget {
-  const AuthHeader({super.key});
+  const AuthHeader({super.key, this.subtitle = AppConfig.appTagline, this.logoSize = 80});
+
+  final String subtitle;
+  final double logoSize;
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Container(
-        width: double.infinity,
-        color: AppColors.navy,
-        padding: EdgeInsets.fromLTRB(Gap.xl, top + Gap.xxl, Gap.xl, Gap.xxl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const BrandMark(size: 48),
-            const SizedBox(height: Gap.xl),
-            Text(
-              AppConfig.appName,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: Colors.white,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                  ),
-            ),
-            const SizedBox(height: Gap.xs),
-            const Text(
-              AppConfig.appTagline,
-              style: TextStyle(color: AppColors.lost, fontSize: 15, fontWeight: FontWeight.w600),
-            ),
-          ],
+    final p = AppPalette.of(context);
+    return Column(
+      children: [
+        AppLogo(size: logoSize),
+        const SizedBox(height: Gap.lg),
+        Semantics(header: true, child: const AppWordmark()),
+        const SizedBox(height: Gap.xs),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: AppText.subheadline.copyWith(color: p.secondaryLabel),
         ),
+      ],
+    );
+  }
+}
+
+/// iOS tarzı gruplu alanlar: yuvarlak köşeli hücre, alanlar arasında ince
+/// ayırıcı. Altında hata satırları (varsa) ya da açıklama gösterilir.
+class AuthFieldGroup extends StatelessWidget {
+  const AuthFieldGroup({super.key, required this.children, this.errors = const [], this.footer});
+
+  final List<Widget> children;
+  final List<String> errors;
+  final String? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(color: p.cell, borderRadius: BorderRadius.circular(Gap.radius)),
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(left: Gap.lg),
+                    child: Container(height: 0.5, color: p.separator),
+                  ),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+        if (errors.isNotEmpty)
+          FormErrorText.lines(errors)
+        else if (footer != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Gap.lg, 6, Gap.lg, 0),
+            child: Text(footer!, style: AppText.footnote.copyWith(color: p.secondaryLabel)),
+          ),
+      ],
+    );
+  }
+}
+
+/// Gruplu hücre içindeki metin alanı: yer tutucu metinli, kenarlıksız.
+class AuthTextField extends StatelessWidget {
+  const AuthTextField({
+    super.key,
+    required this.controller,
+    required this.placeholder,
+    this.focusNode,
+    this.keyboardType,
+    this.textInputAction = TextInputAction.next,
+    this.textCapitalization = TextCapitalization.none,
+    this.autofillHints,
+    this.onChanged,
+    this.onSubmitted,
+    this.obscureText = false,
+    this.suffix,
+    this.autofocus = false,
+  });
+
+  final TextEditingController controller;
+  final String placeholder;
+  final FocusNode? focusNode;
+  final TextInputType? keyboardType;
+  final TextInputAction textInputAction;
+  final TextCapitalization textCapitalization;
+  final Iterable<String>? autofillHints;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final bool obscureText;
+  final Widget? suffix;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    final email = keyboardType == TextInputType.emailAddress;
+    const none = InputBorder.none;
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      autofocus: autofocus,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      textCapitalization: textCapitalization,
+      autofillHints: autofillHints,
+      autocorrect: !(email || obscureText),
+      enableSuggestions: !(email || obscureText),
+      obscureText: obscureText,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      style: AppText.body.copyWith(color: p.label),
+      decoration: InputDecoration(
+        hintText: placeholder,
+        filled: false,
+        border: none,
+        enabledBorder: none,
+        focusedBorder: none,
+        errorBorder: none,
+        focusedErrorBorder: none,
+        disabledBorder: none,
+        contentPadding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: 14),
+        suffixIcon: suffix,
+        suffixIconConstraints: const BoxConstraints(minWidth: Gap.minTap, minHeight: Gap.minTap),
       ),
     );
   }
@@ -67,23 +163,21 @@ class PasswordField extends StatefulWidget {
   const PasswordField({
     super.key,
     required this.controller,
-    required this.label,
+    required this.placeholder,
     this.focusNode,
-    this.validator,
     this.textInputAction = TextInputAction.done,
+    this.onChanged,
     this.onSubmitted,
     this.autofillHints = const [AutofillHints.password],
-    this.helperText,
   });
 
   final TextEditingController controller;
-  final String label;
+  final String placeholder;
   final FocusNode? focusNode;
-  final FormFieldValidator<String>? validator;
   final TextInputAction textInputAction;
+  final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final Iterable<String> autofillHints;
-  final String? helperText;
 
   @override
   State<PasswordField> createState() => _PasswordFieldState();
@@ -94,58 +188,48 @@ class _PasswordFieldState extends State<PasswordField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    final p = AppPalette.of(context);
+    return AuthTextField(
       controller: widget.controller,
       focusNode: widget.focusNode,
+      placeholder: widget.placeholder,
       obscureText: _obscure,
-      autocorrect: false,
-      enableSuggestions: false,
       keyboardType: TextInputType.visiblePassword,
       textInputAction: widget.textInputAction,
       autofillHints: widget.autofillHints,
-      validator: widget.validator,
-      onFieldSubmitted: widget.onSubmitted,
-      decoration: InputDecoration(
-        labelText: widget.label,
-        helperText: widget.helperText,
-        prefixIcon: const Icon(Icons.lock_outline_rounded),
-        suffixIcon: IconButton(
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      suffix: Padding(
+        padding: const EdgeInsets.only(right: Gap.xs),
+        child: IconButton(
           tooltip: _obscure ? 'Şifreyi göster' : 'Şifreyi gizle',
-          icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
           onPressed: () => setState(() => _obscure = !_obscure),
+          icon: Icon(_obscure ? AppIcons.eye : AppIcons.eyeSlash, size: 20, color: p.secondaryLabel),
         ),
       ),
     );
   }
 }
 
-/// Form altında gösterilen hata kutusu.
-class FormErrorBox extends StatelessWidget {
-  const FormErrorBox(this.message, {super.key});
+/// Form altındaki hata metni: kırmızı, dipnot boyutunda, ekran okuyucuya duyurulur.
+class FormErrorText extends StatelessWidget {
+  FormErrorText(String message, {super.key}) : messages = [message];
+  const FormErrorText.lines(this.messages, {super.key});
 
-  final String message;
+  final List<String> messages;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = AppPalette.of(context);
+    final style = AppText.footnote.copyWith(color: p.danger);
     return Semantics(
       liveRegion: true,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(Gap.md),
-        decoration: BoxDecoration(
-          color: scheme.error.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(Gap.radiusSm),
-          border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
-        ),
-        child: Row(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Gap.lg, 6, Gap.lg, 0),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.error_outline_rounded, size: 20, color: scheme.error),
-            const SizedBox(width: Gap.sm),
-            Expanded(
-              child: Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.error)),
-            ),
+            for (final m in messages) Text(m, style: style),
           ],
         ),
       ),
@@ -153,7 +237,7 @@ class FormErrorBox extends StatelessWidget {
   }
 }
 
-/// İşlem sürerken yerinde dönen gösterge gösteren ana düğme.
+/// İşlem sürerken yerinde dönen gösterge gösteren tam genişlikte ana düğme.
 class LoadingFilledButton extends StatelessWidget {
   const LoadingFilledButton({
     super.key,
@@ -168,23 +252,20 @@ class LoadingFilledButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = AppPalette.of(context);
     return SizedBox(
       width: double.infinity,
       child: FilledButton(
         onPressed: loading ? () {} : onPressed,
         child: loading
-            ? SizedBox.square(
-                dimension: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: scheme.onPrimary),
-              )
+            ? Semantics(label: '$label sürüyor', child: CupertinoActivityIndicator(color: p.onTint))
             : Text(label),
       ),
     );
   }
 }
 
-/// "Hesabın yok mu? Kayıt ol" gibi alt bağlantı satırı.
+/// "Hesabınız yok mu? Kayıt olun" gibi alt bağlantı satırı.
 class AuthSwitchLink extends StatelessWidget {
   const AuthSwitchLink({super.key, required this.question, required this.action, required this.onPressed});
 
@@ -194,16 +275,62 @@ class AuthSwitchLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
     return Wrap(
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(question, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(question, style: AppText.subheadline.copyWith(color: p.secondaryLabel)),
         TextButton(
           onPressed: onPressed,
-          style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            textStyle: AppText.subheadline.copyWith(fontWeight: FontWeight.w600),
+          ),
           child: Text(action),
+        ),
+      ],
+    );
+  }
+}
+
+/// Giriş ekranlarının ortak kaydırılabilir gövdesi: içerik ortada, en fazla
+/// 440 pt genişlikte; [bottom] ekranın altına yaslanır.
+class AuthScrollBody extends StatelessWidget {
+  const AuthScrollBody({super.key, required this.child, this.bottom, this.top = Gap.xl});
+
+  final Widget child;
+  final Widget? bottom;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget constrain(Widget w) => Center(
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: w),
+        );
+    return CustomScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        SliverSafeArea(
+          bottom: false,
+          sliver: SliverPadding(
+            padding: EdgeInsets.fromLTRB(Gap.page, top, Gap.page, 0),
+            sliver: SliverToBoxAdapter(child: constrain(child)),
+          ),
+        ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: SafeArea(
+            top: false,
+            minimum: const EdgeInsets.only(bottom: Gap.sm),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xl, Gap.page, 0),
+                child: bottom == null ? const SizedBox.shrink() : constrain(bottom!),
+              ),
+            ),
+          ),
         ),
       ],
     );

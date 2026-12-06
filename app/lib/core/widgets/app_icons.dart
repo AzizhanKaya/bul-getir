@@ -94,6 +94,12 @@ class AppIcons {
   static const IconData course = CupertinoIcons.book;
   static const IconData code = CupertinoIcons.chevron_left_slash_chevron_right;
   static const IconData warning = CupertinoIcons.exclamationmark_triangle_fill;
+
+  // Profil satırlarındaki renkli kareler için dolu glifler, onay ve kaydırma
+  static const IconData draftsFill = CupertinoIcons.doc_text_fill;
+  static const IconData settingsFill = CupertinoIcons.gear_alt_fill;
+  static const IconData unchecked = CupertinoIcons.circle;
+  static const IconData unfavorite = CupertinoIcons.heart_slash;
 }
 
 /// Kategori ve eşya ikonları (özel glifler dahil).

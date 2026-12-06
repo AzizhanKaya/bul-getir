@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/ios_page.dart';
 import '../../data/repositories/auth_controller.dart';
 import 'auth_widgets.dart';
 
@@ -11,20 +13,14 @@ import 'auth_widgets.dart';
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
-  /// Ad soyad doğrulaması.
-  static String? validateName(String? value) {
-    final v = value?.trim() ?? '';
-    if (v.isEmpty) return 'Ad soyad gerekli';
-    if (v.length < 3) return 'Adını ve soyadını yaz';
-    return null;
-  }
+  static const consentText =
+      'Telefon numaramın paylaşılmayacağını ve iletişimin yalnızca uygulama içinden yapılacağını kabul ediyorum.';
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -35,6 +31,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool _consent = false;
   bool _loading = false;
+
+  /// İlk gönderim denemesinden sonra alan hataları canlı gösterilir.
+  bool _validated = false;
   String? _error;
 
   @override
@@ -49,16 +48,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  String? _validateRepeat(String? value) {
-    if ((value ?? '').isEmpty) return 'Şifreyi tekrar yaz';
-    if (value != _password.text) return 'Şifreler eşleşmiyor';
-    return null;
+  List<String> get _identityErrors => [
+        AuthController.validateName(_name.text),
+        AuthController.validateSchoolEmail(_email.text),
+      ].nonNulls.toList();
+
+  List<String> get _passwordErrors {
+    final first = AuthController.validatePassword(_password.text);
+    if (first != null) return [first];
+    if (_password2.text.isEmpty) return const ['Şifreyi tekrar girin'];
+    if (_password2.text != _password.text) return const ['Şifreler eşleşmiyor'];
+    return const [];
+  }
+
+  String? get _consentError => _consent ? null : 'Devam etmek için onaylamanız gerekiyor';
+
+  bool get _valid => _identityErrors.isEmpty && _passwordErrors.isEmpty && _consentError == null;
+
+  void _changed(String _) {
+    if (_validated || _error != null) setState(() => _error = null);
   }
 
   Future<void> _submit() async {
     if (_loading) return;
-    setState(() => _error = null);
-    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _error = null;
+      _validated = true;
+    });
+    if (!_valid) return;
     FocusScope.of(context).unfocus();
     final auth = context.read<AuthController>();
     final messenger = ScaffoldMessenger.of(context);
@@ -67,7 +84,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       await auth.register(name: _name.text, email: _email.text, password: _password.text);
       TextInput.finishAutofillContext();
       messenger.showSnackBar(const SnackBar(
-        content: Text('Hoş geldin! Doğrulama bağlantısını e-postana gönderdik.'),
+        content: Text('Hoş geldiniz. Doğrulama bağlantısını e-postanıza gönderdik.'),
       ));
       // Kayıt sonrası yönlendirici kullanıcıyı ana ekrana götürür.
     } on AuthFailure catch (e) {
@@ -87,95 +104,87 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Kayıt ol')),
-      body: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.lg),
-          child: AutofillGroup(
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+    return InlinePage(
+      title: 'Kayıt ol',
+      body: AuthScrollBody(
+        bottom: AuthSwitchLink(
+          question: 'Zaten hesabınız var mı?',
+          action: 'Giriş yapın',
+          onPressed: _toLogin,
+        ),
+        child: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const AuthHeader(
+                logoSize: 64,
+                subtitle: 'İlan açmak ve mesajlaşmak için okul e-postanızla hesap oluşturun.',
+              ),
+              const SizedBox(height: Gap.xxl),
+              AuthFieldGroup(
+                errors: _validated ? _identityErrors : const [],
                 children: [
-                  Text(
-                    'İlan açmak ve mesajlaşmak için okul e-postanla hesap oluştur.',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                  ),
-                  const SizedBox(height: Gap.xl),
-                  TextFormField(
+                  AuthTextField(
                     controller: _name,
+                    placeholder: 'Ad soyad',
+                    keyboardType: TextInputType.name,
                     textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.name],
-                    validator: RegisterScreen.validateName,
-                    onFieldSubmitted: (_) => _emailFocus.requestFocus(),
-                    decoration: const InputDecoration(
-                      labelText: 'Ad soyad',
-                      prefixIcon: Icon(Icons.person_outline_rounded),
-                    ),
+                    onChanged: _changed,
+                    onSubmitted: (_) => _emailFocus.requestFocus(),
                   ),
-                  const SizedBox(height: Gap.md),
-                  TextFormField(
+                  AuthTextField(
                     controller: _email,
                     focusNode: _emailFocus,
+                    placeholder: 'Okul e-postası',
                     keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autocorrect: false,
-                    enableSuggestions: false,
                     autofillHints: const [AutofillHints.email, AutofillHints.newUsername],
-                    validator: AuthController.validateSchoolEmail,
-                    onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-                    decoration: const InputDecoration(
-                      labelText: 'Okul e-postası',
-                      hintText: 'ad.soyad@ogr.iuc.edu.tr',
-                      prefixIcon: Icon(Icons.alternate_email_rounded),
-                    ),
-                  ),
-                  const SizedBox(height: Gap.md),
-                  PasswordField(
-                    controller: _password,
-                    focusNode: _passwordFocus,
-                    label: 'Şifre',
-                    helperText: 'En az 6 karakter',
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.newPassword],
-                    validator: AuthController.validatePassword,
-                    onSubmitted: (_) => _password2Focus.requestFocus(),
-                  ),
-                  const SizedBox(height: Gap.md),
-                  PasswordField(
-                    controller: _password2,
-                    focusNode: _password2Focus,
-                    label: 'Şifre tekrar',
-                    autofillHints: const [AutofillHints.newPassword],
-                    validator: _validateRepeat,
-                    onSubmitted: (_) => _submit(),
-                  ),
-                  const SizedBox(height: Gap.lg),
-                  _ConsentField(
-                    value: _consent,
-                    onChanged: (v) => setState(() => _consent = v),
-                  ),
-                  const SizedBox(height: Gap.lg),
-                  if (_error != null) ...[
-                    FormErrorBox(_error!),
-                    const SizedBox(height: Gap.md),
-                  ],
-                  LoadingFilledButton(label: 'Kayıt ol', loading: _loading, onPressed: _submit),
-                  const SizedBox(height: Gap.md),
-                  AuthSwitchLink(
-                    question: 'Zaten hesabın var mı?',
-                    action: 'Giriş yap',
-                    onPressed: _toLogin,
+                    onChanged: _changed,
+                    onSubmitted: (_) => _passwordFocus.requestFocus(),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: Gap.xl),
+              AuthFieldGroup(
+                errors: _validated ? _passwordErrors : const [],
+                footer: 'En az 6 karakter.',
+                children: [
+                  PasswordField(
+                    controller: _password,
+                    focusNode: _passwordFocus,
+                    placeholder: 'Şifre',
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.newPassword],
+                    onChanged: _changed,
+                    onSubmitted: (_) => _password2Focus.requestFocus(),
+                  ),
+                  PasswordField(
+                    controller: _password2,
+                    focusNode: _password2Focus,
+                    placeholder: 'Şifre tekrar',
+                    autofillHints: const [AutofillHints.newPassword],
+                    onChanged: _changed,
+                    onSubmitted: (_) => _submit(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Gap.xl),
+              AuthFieldGroup(
+                errors: _validated && _consentError != null ? [_consentError!] : const [],
+                children: [
+                  _ConsentRow(
+                    value: _consent,
+                    onChanged: (v) => setState(() {
+                      _consent = v;
+                      _error = null;
+                    }),
+                  ),
+                ],
+              ),
+              if (_error != null) FormErrorText(_error!),
+              const SizedBox(height: Gap.xl),
+              LoadingFilledButton(label: 'Kayıt ol', loading: _loading, onPressed: _submit),
+            ],
           ),
         ),
       ),
@@ -183,68 +192,51 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 }
 
-/// Zorunlu gizlilik onayı.
-class _ConsentField extends StatelessWidget {
-  const _ConsentField({required this.value, required this.onChanged});
+/// Zorunlu gizlilik onayı: iOS onay dairesiyle satır.
+class _ConsentRow extends StatelessWidget {
+  const _ConsentRow({required this.value, required this.onChanged});
 
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  static const text = 'Telefon numaram paylaşılmaz; iletişim yalnızca uygulama içinden yapılır.';
-
   @override
   Widget build(BuildContext context) {
-    return FormField<bool>(
-      initialValue: value,
-      validator: (v) => v == true ? null : 'Devam etmek için onaylaman gerekiyor',
-      builder: (field) {
-        final theme = Theme.of(context);
-        final scheme = theme.colorScheme;
-        final checked = field.value ?? false;
-
-        void toggle(bool next) {
-          field.didChange(next);
-          if (field.hasError) field.validate();
-          onChanged(next);
-        }
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Material(
-              color: scheme.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(Gap.radiusSm),
-                side: BorderSide(color: field.hasError ? scheme.error : scheme.outlineVariant),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => toggle(!checked),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(Gap.xs, Gap.xs, Gap.md, Gap.xs),
-                  child: Row(
-                    children: [
-                      Checkbox(value: checked, onChanged: (v) => toggle(v ?? false)),
-                      const SizedBox(width: Gap.xs),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: Gap.sm),
-                          child: Text(text, style: theme.textTheme.bodyMedium),
-                        ),
-                      ),
-                    ],
-                  ),
+    final p = AppPalette.of(context);
+    return Semantics(
+      checked: value,
+      button: true,
+      label: RegisterScreen.consentText,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        borderRadius: BorderRadius.circular(Gap.radius),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.md, Gap.md, Gap.lg, Gap.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                child: Icon(
+                  value ? AppIcons.checkCircle : AppIcons.unchecked,
+                  key: ValueKey(value),
+                  size: 24,
+                  color: value ? p.tint : p.tertiaryLabel,
                 ),
               ),
-            ),
-            if (field.hasError)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Gap.md, 6, Gap.md, 0),
-                child: Text(field.errorText!, style: theme.textTheme.bodySmall?.copyWith(color: scheme.error)),
+              const SizedBox(width: Gap.md),
+              Expanded(
+                child: Text(
+                  RegisterScreen.consentText,
+                  style: AppText.subheadline.copyWith(color: p.label),
+                ),
               ),
-          ],
-        );
-      },
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

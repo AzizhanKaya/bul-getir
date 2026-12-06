@@ -16,12 +16,14 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _passwordFocus = FocusNode();
 
   bool _loading = false;
+
+  /// İlk gönderim denemesinden sonra alan hataları canlı gösterilir.
+  bool _validated = false;
   String? _error;
 
   @override
@@ -32,10 +34,22 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  List<String> get _fieldErrors => [
+        AuthController.validateSchoolEmail(_email.text),
+        AuthController.validatePassword(_password.text),
+      ].nonNulls.toList();
+
+  void _changed(String _) {
+    if (_validated || _error != null) setState(() => _error = null);
+  }
+
   Future<void> _submit() async {
     if (_loading) return;
-    setState(() => _error = null);
-    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _error = null;
+      _validated = true;
+    });
+    if (_fieldErrors.isNotEmpty) return;
     FocusScope.of(context).unfocus();
     final auth = context.read<AuthController>();
     setState(() => _loading = true);
@@ -52,89 +66,58 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      body: CustomScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        slivers: [
-          const SliverToBoxAdapter(child: AuthHeader()),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xl, Gap.lg, 0),
-            sliver: SliverToBoxAdapter(
-              child: AutofillGroup(
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('Giriş yap', style: theme.textTheme.headlineSmall),
-                      const SizedBox(height: Gap.xs),
-                      Text(
-                        'Okul e-postanla devam et.',
-                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: Gap.xl),
-                      TextFormField(
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        autofillHints: const [AutofillHints.email, AutofillHints.username],
-                        validator: AuthController.validateSchoolEmail,
-                        onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-                        decoration: const InputDecoration(
-                          labelText: 'Okul e-postası',
-                          hintText: 'ad.soyad@ogr.iuc.edu.tr',
-                          prefixIcon: Icon(Icons.alternate_email_rounded),
-                        ),
-                      ),
-                      const SizedBox(height: Gap.md),
-                      PasswordField(
-                        controller: _password,
-                        focusNode: _passwordFocus,
-                        label: 'Şifre',
-                        validator: AuthController.validatePassword,
-                        onSubmitted: (_) => _submit(),
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _loading ? null : () => context.push('/forgot-password'),
-                          style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-                          child: const Text('Şifremi unuttum'),
-                        ),
-                      ),
-                      if (_error != null) ...[
-                        FormErrorBox(_error!),
-                        const SizedBox(height: Gap.md),
-                      ] else
-                        const SizedBox(height: Gap.xs),
-                      LoadingFilledButton(label: 'Giriş yap', loading: _loading, onPressed: _submit),
-                    ],
+    final p = AppPalette.of(context);
+    final height = MediaQuery.sizeOf(context).height;
+    return StatusBarStyle(
+      child: Scaffold(
+        backgroundColor: p.groupedBackground,
+        body: AuthScrollBody(
+          top: (height * 0.08).clamp(Gap.xl, 72.0),
+          bottom: AuthSwitchLink(
+            question: 'Hesabınız yok mu?',
+            action: 'Kayıt olun',
+            onPressed: () => context.push('/register'),
+          ),
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const AuthHeader(),
+                const SizedBox(height: Gap.xxl),
+                AuthFieldGroup(
+                  errors: _validated ? _fieldErrors : const [],
+                  children: [
+                    AuthTextField(
+                      controller: _email,
+                      placeholder: 'Okul e-postası',
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email, AutofillHints.username],
+                      onChanged: _changed,
+                      onSubmitted: (_) => _passwordFocus.requestFocus(),
+                    ),
+                    PasswordField(
+                      controller: _password,
+                      focusNode: _passwordFocus,
+                      placeholder: 'Şifre',
+                      onChanged: _changed,
+                      onSubmitted: (_) => _submit(),
+                    ),
+                  ],
+                ),
+                if (_error != null) FormErrorText(_error!),
+                const SizedBox(height: Gap.xl),
+                LoadingFilledButton(label: 'Giriş yap', loading: _loading, onPressed: _submit),
+                const SizedBox(height: Gap.xs),
+                Center(
+                  child: TextButton(
+                    onPressed: _loading ? null : () => context.push('/forgot-password'),
+                    child: const Text('Şifremi unuttum'),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: SafeArea(
-              top: false,
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xl, Gap.lg, Gap.md),
-                  child: AuthSwitchLink(
-                    question: 'Hesabın yok mu?',
-                    action: 'Kayıt ol',
-                    onPressed: () => context.push('/register'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

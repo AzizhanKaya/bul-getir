@@ -4,11 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/glyph_icon.dart';
+import '../../core/widgets/illustration.dart';
 import '../../data/repositories/settings_controller.dart';
+import 'auth_widgets.dart';
 
-/// İlk açılışta gösterilen tanıtım: "Nasıl çalışır: üç adımda eşleşme".
+/// İlk açılışta gösterilen üç sayfalık tanıtım: kaybeden, bulan, eşleşme.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -16,58 +19,46 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingStep {
-  const _OnboardingStep({
-    required this.color,
-    required this.soft,
-    required this.softDark,
-    required this.icon,
-    required this.satellites,
-    required this.label,
+enum _Tone { lost, found, match }
+
+class _Page {
+  const _Page({
+    required this.illustration,
+    required this.glyph,
+    required this.tone,
     required this.title,
     required this.body,
   });
 
-  final Color color;
-  final Color soft;
-  final Color softDark;
-  final IconData icon;
-  final List<IconData> satellites;
-  final String label;
+  final Illustrations illustration;
+  final IconData glyph;
+  final _Tone tone;
   final String title;
   final String body;
 }
 
-const _steps = [
-  _OnboardingStep(
-    color: AppColors.lost,
-    soft: AppColors.lostSoft,
-    softDark: AppColors.lostSoftDark,
-    icon: Icons.headphones_rounded,
-    satellites: [Icons.photo_camera_rounded, Icons.place_rounded],
-    label: 'Kayıp',
-    title: 'Kaybeden ilan açar',
-    body: 'Ayşe kütüphanede kulaklığını unutur. Fotoğraf ve konumla bir Kayıp ilanı girer.',
+const _pages = [
+  _Page(
+    illustration: Illustrations.onboardingLost,
+    glyph: AppIcons.lost,
+    tone: _Tone.lost,
+    title: 'Eşyanızı mı kaybettiniz?',
+    body: 'Kütüphanede unuttuğunuz kulaklık için fotoğraf ve konumla bir Kayıp ilanı açın.',
   ),
-  _OnboardingStep(
-    color: AppColors.found,
-    soft: AppColors.foundSoft,
-    softDark: AppColors.foundSoftDark,
-    icon: Icons.badge_rounded,
-    satellites: [Icons.photo_camera_rounded, Icons.map_rounded],
-    label: 'Bulundu',
-    title: 'Bulan ilan girer',
-    body: 'Mehmet yemekhanede bir öğrenci kartı bulur. Fotoğrafını çeker, yerini haritada işaretler.',
+  _Page(
+    illustration: Illustrations.onboardingFound,
+    glyph: AppIcons.found,
+    tone: _Tone.found,
+    title: 'Bir eşya mı buldunuz?',
+    body: 'Yemekhanede bulduğunuz öğrenci kartının fotoğrafını çekin, yerini haritada işaretleyin.',
   ),
-  _OnboardingStep(
-    color: AppColors.resolved,
-    soft: AppColors.resolvedSoft,
-    softDark: AppColors.resolvedSoftDark,
-    icon: Icons.handshake_rounded,
-    satellites: [Icons.notifications_active_rounded, Icons.chat_bubble_rounded],
-    label: 'Teslim edildi',
+  _Page(
+    illustration: Illustrations.onboardingMatch,
+    glyph: AppIcons.match,
+    tone: _Tone.match,
     title: 'Eşleşme ve teslim',
-    body: 'Benzer ilan bildirimi gelir. Uygulama içinden mesajlaşıp eşyayı teslim ederler; ilan kapanır.',
+    body: 'Benzer bir ilan eklenince size bildirim gelir. '
+        'Uygulama içinden yazışıp eşyayı teslim edersiniz; ilan kapanır.',
   ),
 ];
 
@@ -76,7 +67,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _index = 0;
   bool _finishing = false;
 
-  bool get _isLast => _index == _steps.length - 1;
+  bool get _isLast => _index == _pages.length - 1;
 
   @override
   void dispose() {
@@ -85,7 +76,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _goTo(int page) {
-    _controller.animateToPage(page, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.jumpToPage(page);
+    } else {
+      _controller.animateToPage(page, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+    }
   }
 
   Future<void> _finish() async {
@@ -104,74 +99,60 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final step = _steps[_index];
+    final p = AppPalette.of(context);
     return PopScope(
       canPop: _index == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _goTo(_index - 1);
       },
-      child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.sm, 0),
-                child: SizedBox(
-                  height: 48,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          AppConfig.appName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                      Visibility(
+      child: StatusBarStyle(
+        child: Scaffold(
+          backgroundColor: p.background,
+          body: SafeArea(
+            child: Column(
+              children: [
+                SizedBox(
+                  height: Gap.minTap,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: Gap.xs),
+                      child: Visibility(
                         visible: !_isLast,
                         maintainSize: true,
                         maintainAnimation: true,
                         maintainState: true,
-                        child: TextButton(
-                          onPressed: _finish,
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(64, 44),
-                            foregroundColor: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          child: const Text('Atla'),
-                        ),
+                        child: TextButton(onPressed: _finish, child: const Text('Atla')),
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: PageView.builder(
-                  controller: _controller,
-                  itemCount: _steps.length,
-                  onPageChanged: (i) => setState(() => _index = i),
-                  itemBuilder: (context, i) => _StepPage(step: _steps[i], number: i + 1),
+                Expanded(
+                  child: PageView.builder(
+                    controller: _controller,
+                    itemCount: _pages.length,
+                    onPageChanged: (i) => setState(() => _index = i),
+                    itemBuilder: (context, i) => _PageView(page: _pages[i]),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.lg),
-                child: Column(
-                  children: [
-                    _PageDots(count: _steps.length, index: _index, color: step.color),
-                    const SizedBox(height: Gap.xl),
-                    SizedBox(
+                const SizedBox(height: Gap.lg),
+                _PageDots(count: _pages.length, index: _index),
+                const SizedBox(height: Gap.xl),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.md),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: SizedBox(
                       width: double.infinity,
                       child: FilledButton(
                         onPressed: _isLast ? _finish : () => _goTo(_index + 1),
-                        child: Text(_isLast ? 'Başlayalım' : 'Devam'),
+                        child: Text(_isLast ? 'Başlayın' : 'Devam'),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -179,44 +160,47 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-class _StepPage extends StatelessWidget {
-  const _StepPage({required this.step, required this.number});
+class _PageView extends StatelessWidget {
+  const _PageView({required this.page});
 
-  final _OnboardingStep step;
-  final int number;
+  final _Page page;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
+    final tone = switch (page.tone) {
+      _Tone.lost => p.lost,
+      _Tone.found => p.found,
+      _Tone.match => p.match,
+    };
     return LayoutBuilder(
       builder: (context, constraints) {
-        final art = math.min(260.0, math.max(140.0, constraints.maxHeight * 0.46));
+        final art = math.min(280.0, math.max(120.0, constraints.maxHeight * 0.48));
         return SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Gap.xl, vertical: Gap.lg),
+              padding: const EdgeInsets.symmetric(horizontal: Gap.xxl, vertical: Gap.lg),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _StepIllustration(step: step, size: art),
+                  Illustration(page.illustration, fallback: AppGlyph.icon(page.glyph), height: art, tint: tone),
                   const SizedBox(height: Gap.xxl),
-                  Text(
-                    '$number. adım · ${step.label}',
-                    style: theme.textTheme.labelLarge?.copyWith(color: step.color, fontWeight: FontWeight.w700),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      page.title,
+                      textAlign: TextAlign.center,
+                      style: AppText.title1.copyWith(color: p.label),
+                    ),
                   ),
-                  const SizedBox(height: Gap.sm),
-                  Text(step.title, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: Gap.md),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 360),
                     child: Text(
-                      step.body,
+                      page.body,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        height: 1.45,
-                      ),
+                      style: AppText.body.copyWith(color: p.secondaryLabel),
                     ),
                   ),
                 ],
@@ -229,87 +213,33 @@ class _StepPage extends StatelessWidget {
   }
 }
 
-/// Renkli halkalar içinde büyük ikon ve iki küçük yardımcı ikon.
-class _StepIllustration extends StatelessWidget {
-  const _StepIllustration({required this.step, required this.size});
-
-  final _OnboardingStep step;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final satellite = size * 0.26;
-
-    Widget bubble(IconData icon, Alignment alignment) => Align(
-          alignment: alignment,
-          child: Container(
-            width: satellite,
-            height: satellite,
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Icon(icon, color: step.color, size: satellite * 0.46),
-          ),
-        );
-
-    return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: size,
-        child: Stack(
-          children: [
-            Center(
-              child: Container(
-                width: size,
-                height: size,
-                decoration: BoxDecoration(color: step.color.withValues(alpha: 0.07), shape: BoxShape.circle),
-              ),
-            ),
-            Center(
-              child: Container(
-                width: size * 0.7,
-                height: size * 0.7,
-                decoration: BoxDecoration(color: dark ? step.softDark : step.soft, shape: BoxShape.circle),
-                child: Icon(step.icon, color: step.color, size: size * 0.32),
-              ),
-            ),
-            bubble(step.satellites[0], const Alignment(0.92, -0.78)),
-            bubble(step.satellites[1], const Alignment(-0.92, 0.78)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
+/// iOS sayfa göstergesi: eşit boyutlu noktalar, geçerli sayfa koyu.
 class _PageDots extends StatelessWidget {
-  const _PageDots({required this.count, required this.index, required this.color});
+  const _PageDots({required this.count, required this.index});
 
   final int count;
   final int index;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final inactive = Theme.of(context).colorScheme.outline;
+    final p = AppPalette.of(context);
+    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 200);
     return Semantics(
-      label: 'Adım ${index + 1} / $count',
+      label: 'Sayfa ${index + 1} / $count',
+      excludeSemantics: true,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           for (var i = 0; i < count; i++)
             AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
+              duration: duration,
               curve: Curves.easeOut,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: i == index ? 24 : 8,
+              margin: const EdgeInsets.symmetric(horizontal: 4.5),
+              width: 8,
               height: 8,
               decoration: BoxDecoration(
-                color: i == index ? color : inactive,
-                borderRadius: BorderRadius.circular(4),
+                color: i == index ? p.label : p.label.withValues(alpha: 0.22),
+                shape: BoxShape.circle,
               ),
             ),
         ],
