@@ -1,111 +1,130 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_icons.dart';
 import '../../../data/models/app_notification.dart';
+import '../../chat/widgets/conversation_tile.dart' show UnreadDot, kUnreadGutter;
 
-/// Bildirim merkezindeki tek satır: türe göre ikon, başlık, metin, saat ve
-/// okunmamışsa nokta.
+/// Bildirim merkezindeki tek satır: türe göre yuvarlak ikon, başlık, iki
+/// satırlık metin ve saat; okunmamışsa solda vurgu noktası.
 class NotificationTile extends StatelessWidget {
-  const NotificationTile({super.key, required this.notification, this.onTap, this.accent});
+  const NotificationTile({
+    super.key,
+    required this.notification,
+    this.onTap,
+    this.onDelete,
+    this.separator = true,
+  });
 
   final AppNotification notification;
   final VoidCallback? onTap;
 
-  /// İkon rengi (eşleşmelerde ilan türüne göre turuncu/mavi).
-  final Color? accent;
+  /// VoiceOver için "Sil" eylemi (kaydırarak silmenin karşılığı).
+  final VoidCallback? onDelete;
+
+  /// Metin hizasından başlayan alt ayırıcı.
+  final bool separator;
+
+  static const double iconSize = 36;
 
   static IconData iconFor(NotificationKind kind) => switch (kind) {
-        NotificationKind.match => Icons.auto_awesome_rounded,
-        NotificationKind.message => Icons.chat_bubble_outline_rounded,
-        NotificationKind.tagScan => Icons.qr_code_2_rounded,
-        NotificationKind.system => Icons.notifications_none_rounded,
+        NotificationKind.match => AppIcons.match,
+        NotificationKind.message => AppIcons.chatFill,
+        NotificationKind.tagScan => AppIcons.qr,
+        NotificationKind.system => AppIcons.info,
       };
 
-  static Color colorFor(NotificationKind kind, ColorScheme scheme) => switch (kind) {
-        NotificationKind.match => AppColors.lost,
-        NotificationKind.message => scheme.primary,
-        NotificationKind.tagScan => AppColors.resolved,
-        NotificationKind.system => scheme.onSurfaceVariant,
+  /// İkon ve zemin rengi. Çivit yalnızca eşleşmeye ayrılmıştır.
+  static (Color, Color) colorsFor(NotificationKind kind, AppPalette p) => switch (kind) {
+        NotificationKind.match => (p.match, p.matchSoft),
+        NotificationKind.message => (p.tint, p.tintSoft),
+        NotificationKind.tagScan => (p.found, p.foundSoft),
+        NotificationKind.system => (p.secondaryLabel, p.tertiaryFill),
       };
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final p = AppPalette.of(context);
     final n = notification;
     final unread = !n.isRead;
-    final color = accent ?? colorFor(n.kind, scheme);
+    final (fg, bg) = colorsFor(n.kind, p);
+    final time = Fmt.time(n.createdAt);
 
     return Semantics(
       button: onTap != null,
-      label: '${unread ? 'Okunmamış. ' : ''}${n.title}. ${n.body}. ${Fmt.time(n.createdAt)}',
+      label: '${unread ? 'Okunmamış. ' : ''}${n.title}. ${n.body.isEmpty ? '' : '${n.body}. '}$time',
+      customSemanticsActions: onDelete == null ? null : {const CustomSemanticsAction(label: 'Sil'): onDelete!},
       excludeSemantics: true,
       child: Material(
-        color: unread ? scheme.primary.withValues(alpha: 0.05) : Colors.transparent,
+        color: p.background,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: color.withValues(alpha: 0.14), shape: BoxShape.circle),
-                  child: Icon(iconFor(n.kind), size: 20, color: color),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: kUnreadGutter,
+                child: unread
+                    ? const Padding(padding: EdgeInsets.only(top: 16), child: Center(child: UnreadDot()))
+                    : null,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Container(
+                  width: iconSize,
+                  height: iconSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                  child: Icon(iconFor(n.kind), size: 18, color: fg),
                 ),
-                const SizedBox(width: Gap.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+              ),
+              const SizedBox(width: Gap.md),
+              Expanded(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: separator ? Border(bottom: BorderSide(color: p.separator, width: 0.5)) : null,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: iconSize + 20),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 10, Gap.page, 10),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              n.title,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  n.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.headline.copyWith(color: p.label),
+                                ),
+                              ),
+                              const SizedBox(width: Gap.sm),
+                              Text(time, style: AppText.footnote.copyWith(color: p.secondaryLabel)),
+                            ],
+                          ),
+                          if (n.body.isNotEmpty) ...[
+                            const SizedBox(height: 1),
+                            Text(
+                              n.body,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: unread ? FontWeight.w800 : FontWeight.w500,
-                              ),
+                              style: AppText.subheadline.copyWith(color: p.secondaryLabel),
                             ),
-                          ),
-                          const SizedBox(width: Gap.sm),
-                          Text(Fmt.time(n.createdAt), style: theme.textTheme.labelSmall),
+                          ],
                         ],
                       ),
-                      if (n.body.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          n.body,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: unread ? scheme.onSurface : scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
-                const SizedBox(width: Gap.sm),
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: unread
-                      ? Container(
-                          key: const ValueKey('unread-dot'),
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
-                        )
-                      : const SizedBox(width: 8, height: 8),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

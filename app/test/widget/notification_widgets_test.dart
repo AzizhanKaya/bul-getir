@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bul_getir/core/theme/app_theme.dart';
+import 'package:bul_getir/core/widgets/app_icons.dart';
 import 'package:bul_getir/data/models/app_notification.dart';
 import 'package:bul_getir/data/repositories/notification_repository.dart';
 import 'package:bul_getir/features/notifications/notifications_screen.dart';
@@ -83,21 +84,25 @@ void main() {
       expect(find.text('Gövde b'), findsOneWidget);
     });
 
-    testWidgets('türe göre ikon', (tester) async {
+    testWidgets('türe göre ikon ve renk; çivit yalnızca eşleşmede', (tester) async {
       await tester.pumpWidget(wrap(Column(children: [
         NotificationTile(notification: _n('m')),
         NotificationTile(notification: _n('c', kind: NotificationKind.message)),
         NotificationTile(notification: _n('t', kind: NotificationKind.tagScan)),
-      ]), theme: AppTheme.dark()));
-      expect(find.byIcon(Icons.auto_awesome_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.qr_code_2_rounded), findsOneWidget);
+        NotificationTile(notification: _n('s', kind: NotificationKind.system)),
+      ])));
+      Icon icon(IconData d) => tester.widget<Icon>(find.byIcon(d));
+      final p = AppPalette.light;
+      expect(icon(AppIcons.match).color, p.match);
+      expect(icon(AppIcons.chatFill).color, p.tint);
+      expect(icon(AppIcons.qr).color, p.found);
+      expect(icon(AppIcons.info).color, p.secondaryLabel);
     });
 
-    testWidgets('verilen vurgu rengi kullanılır', (tester) async {
-      await tester.pumpWidget(wrap(NotificationTile(notification: _n('m'), accent: AppColors.found)));
-      final icon = tester.widget<Icon>(find.byIcon(Icons.auto_awesome_rounded));
-      expect(icon.color, AppColors.found);
+    testWidgets('koyu görünümde de anlam renkleri', (tester) async {
+      await tester.pumpWidget(wrap(NotificationTile(notification: _n('m')), theme: AppTheme.dark()));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Icon>(find.byIcon(AppIcons.match)).color, AppPalette.dark.match);
     });
   });
 
@@ -124,7 +129,7 @@ void main() {
       await tester.pumpWidget(screen());
       await tester.pumpAndSettle();
       expect(find.text('Henüz bildirim yok'), findsOneWidget);
-      expect(find.text('Tümünü okundu say'), findsNothing);
+      expect(find.text('Tümünü okundu sayın'), findsNothing);
     });
 
     testWidgets('güne göre gruplar ve tümünü okundu sayar', (tester) async {
@@ -139,10 +144,10 @@ void main() {
       expect(find.text('DÜN'), findsOneWidget);
       expect(find.byKey(const ValueKey('unread-dot')), findsOneWidget);
 
-      await tester.tap(find.text('Tümünü okundu say'));
+      await tester.tap(find.text('Tümünü okundu sayın'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('unread-dot')), findsNothing);
-      final button = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Tümünü okundu say'));
+      final button = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Tümünü okundu sayın'));
       expect(button.onPressed, isNull);
     });
 
@@ -163,7 +168,7 @@ void main() {
       await tester.drag(find.text('Başlık a'), const Offset(-600, 0));
       await tester.pumpAndSettle();
       expect(find.text('Başlık a'), findsNothing);
-      expect(find.text('Bildirim silindi'), findsOneWidget);
+      expect(find.text('Başlık b'), findsOneWidget);
       expect(repo.deleted, ['a']);
     });
   });
