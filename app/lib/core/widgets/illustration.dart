@@ -65,7 +65,10 @@ class _Fallback extends StatelessWidget {
       child: Container(
         width: d,
         height: d,
-        decoration: BoxDecoration(color: (tint ?? p.fill).withValues(alpha: tint == null ? 1 : 0.12), shape: BoxShape.circle),
+        decoration: BoxDecoration(
+          color: tint == null ? p.tertiaryFill : tint!.withValues(alpha: 0.12),
+          shape: BoxShape.circle,
+        ),
         alignment: Alignment.center,
         child: GlyphIcon(glyph, size: d * 0.46, color: c),
       ),

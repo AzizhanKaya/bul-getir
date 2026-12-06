@@ -85,9 +85,13 @@ class TagPill extends StatelessWidget {
             Icon(icon, size: dense ? 11 : 13, color: fg),
             const SizedBox(width: 3),
           ],
-          Text(label,
-              style: (dense ? AppText.caption1 : AppText.footnote)
-                  .copyWith(color: fg, fontWeight: FontWeight.w600)),
+          Flexible(
+            child: Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: (dense ? AppText.caption1 : AppText.footnote)
+                    .copyWith(color: fg, fontWeight: FontWeight.w600)),
+          ),
         ],
       ),
     );

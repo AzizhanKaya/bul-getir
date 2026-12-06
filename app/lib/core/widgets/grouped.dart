@@ -7,27 +7,52 @@ import 'glyph_icon.dart';
 
 /// iOS Ayarlar gibi içe gömülü gruplu bölüm. [header] ve [footer] isteğe bağlı.
 class GroupedSection extends StatelessWidget {
-  const GroupedSection({super.key, required this.children, this.header, this.footer, this.margin});
+  const GroupedSection({
+    super.key,
+    required this.children,
+    this.header,
+    this.footer,
+    this.margin,
+    this.hasLeading = true,
+  });
 
   final List<Widget> children;
   final String? header;
   final String? footer;
   final EdgeInsetsGeometry? margin;
 
+  /// Satırlarda solda ikon (TileIcon) var mı; ayırıcı çizgi başlık hizasından başlar.
+  final bool hasLeading;
+
+  // Hücre metni: 16 (kenar) + 16 (hücre içi) = 32. Bölüm başlığı ve dipnot
+  // CupertinoListSection'da 20'den başlar; 12 eklenerek hücre metniyle hizalanır.
+  static const double _textAlign = 12;
+
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
+    final hasFooter = footer != null;
     return CupertinoListSection.insetGrouped(
       backgroundColor: p.groupedBackground,
       decoration: BoxDecoration(color: p.cell, borderRadius: BorderRadius.circular(Gap.radius)),
       separatorColor: p.separator,
-      margin: margin ?? const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.lg),
+      // Başlık hizası: ikonlu satırda 16 + 30 + 16 = 62, ikonsuzda 16.
+      dividerMargin: 14,
+      additionalDividerMargin: hasLeading ? 48 : 2,
+      hasLeading: hasLeading,
+      margin: margin ?? EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, hasFooter ? 6 : Gap.xl),
       header: header == null
           ? null
-          : Text(trUpper(header!), style: AppText.footnote.copyWith(color: p.secondaryLabel)),
-      footer: footer == null
+          : Padding(
+              padding: const EdgeInsets.only(left: _textAlign),
+              child: Text(trUpper(header!), style: AppText.footnote.copyWith(color: p.secondaryLabel)),
+            ),
+      footer: !hasFooter
           ? null
-          : Text(footer!, style: AppText.footnote.copyWith(color: p.secondaryLabel)),
+          : Padding(
+              padding: const EdgeInsets.only(left: _textAlign, right: _textAlign, bottom: Gap.md),
+              child: Text(footer!, style: AppText.footnote.copyWith(color: p.secondaryLabel)),
+            ),
       children: children,
     );
   }

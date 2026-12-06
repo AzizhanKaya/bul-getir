@@ -147,7 +147,7 @@ void main() {
           size: const Size(320, 568),
           textScale: 1.4,
           theme: dark ? AppTheme.dark() : AppTheme.light());
-      await _tapVisible(tester, find.text('Ad soyad').first);
+      await _tapVisible(tester, find.text('Ad soyad'));
       expect(find.byType(CupertinoAlertDialog), findsOneWidget);
       await tester.tap(find.text('Vazgeç'));
       await tester.pumpAndSettle();
