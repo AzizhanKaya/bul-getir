@@ -2,78 +2,101 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_icons.dart';
 import 'tag_qr.dart';
 
-/// Yazdırılıp eşyaya yapıştırılan QR etiket ("sticker").
+/// Yazdırılıp eşyaya yapıştırılan QR etiket, Cüzdan kartı düzeninde: üstte
+/// vurgu renginde şerit, altında eşyanın adı, sahibinin notu ve büyük QR kod.
 ///
-/// Sabit genişlikte ve her temada beyaz zemin + koyu yazı ile çizilir; böylece
-/// ekrandaki görünüm ile dışa aktarılan PNG aynı olur ve kamera rahat okur.
+/// Sabit genişlikte ve temadan bağımsız renklerle çizilir (gövde her zaman
+/// beyaz); böylece ekrandaki görünüm ile dışa aktarılan PNG aynı olur ve
+/// kamera koyu görünümde de rahat okur.
 class TagSticker extends StatelessWidget {
-  const TagSticker({super.key, required this.tagId, required this.label});
+  const TagSticker({super.key, required this.tagId, required this.label, this.note = ''});
 
   final String tagId;
   final String label;
 
-  static const double width = 280;
-  static const double qrSize = 184;
+  /// Sahibinin bulan kişiye notu (boşsa gösterilmez).
+  final String note;
 
-  static const Color _ink = AppColors.navyDeep;
-  static const Color _muted = AppColors.inkMuted;
-  static const Color _line = Color(0xFFD9DEE5);
+  static const double width = 300;
+  static const double qrSize = 196;
+  static const double stripHeight = 44;
+
+  /// Temadan bağımsız renkler (açık görünüm değerleri).
+  static const AppPalette _ink = AppPalette.light;
+  static const Color _body = Colors.white;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final trimmedNote = note.trim();
     return Semantics(
       container: true,
-      label: '${AppConfig.appName} QR etiketi: $label',
+      label: '${AppConfig.appName} QR etiketi: $label${trimmedNote.isEmpty ? '' : '. $trimmedNote'}',
       child: Container(
         width: width,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(Gap.radius),
-          border: Border.all(color: _line),
+          color: _body,
+          borderRadius: BorderRadius.circular(Gap.radiusLg),
+          border: Border.all(color: _ink.label.withValues(alpha: 0.1), width: 0.5),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(height: 6, color: AppColors.lost),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.lg, Gap.xl, Gap.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+            Container(
+              height: stripHeight,
+              color: _ink.tint,
+              padding: const EdgeInsets.symmetric(horizontal: Gap.lg),
+              child: Row(
                 children: [
-                  _Brand(style: text.labelLarge),
-                  const SizedBox(height: Gap.md),
-                  Text(
-                    'Bu eşyayı bulduysan okut',
-                    textAlign: TextAlign.center,
-                    style: text.titleLarge?.copyWith(
-                      color: _ink,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                      height: 1.2,
+                  Expanded(
+                    child: Text(
+                      AppConfig.appName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.headline.copyWith(color: _ink.onTint),
                     ),
                   ),
-                  const SizedBox(height: Gap.lg),
-                  ExcludeSemantics(
-                    child: TagQrCode(tagId: tagId, size: qrSize),
-                  ),
-                  const SizedBox(height: Gap.lg),
+                  const SizedBox(width: Gap.sm),
                   Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleMedium?.copyWith(color: _ink, fontWeight: FontWeight.w700, height: 1.25),
+                    'QR etiket',
+                    maxLines: 1,
+                    style: AppText.subheadline.copyWith(color: _ink.onTint.withValues(alpha: 0.85)),
                   ),
-                  const SizedBox(height: Gap.md),
-                  Container(height: 1, color: _line),
-                  const SizedBox(height: Gap.sm),
-                  _Hint(style: text.bodySmall?.copyWith(color: _muted, fontSize: 11.5, height: 1.3)),
                 ],
+              ),
+            ),
+            ExcludeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(Gap.lg, 14, Gap.lg, Gap.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.title2.copyWith(color: _ink.label),
+                    ),
+                    if (trimmedNote.isNotEmpty) ...[
+                      const SizedBox(height: Gap.xs),
+                      Text(
+                        trimmedNote,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.footnote.copyWith(color: _ink.secondaryLabel),
+                      ),
+                    ],
+                    const SizedBox(height: Gap.lg),
+                    Center(child: TagQrCode(tagId: tagId, size: qrSize)),
+                    const SizedBox(height: Gap.md),
+                    Center(child: _Hint(style: AppText.caption1.copyWith(color: _ink.secondaryLabel))),
+                  ],
+                ),
               ),
             ),
           ],
@@ -83,58 +106,27 @@ class TagSticker extends StatelessWidget {
   }
 }
 
-/// "Kamera ile okut veya Bul-Getir → QR okut". Ok işareti her yazı tipinde
+/// "Kamera ile okutun veya Bul-Getir › QR okut". Ok işareti her yazı tipinde
 /// bulunmadığından (dışa aktarılan PNG dahil) simge olarak çizilir.
 class _Hint extends StatelessWidget {
-  const _Hint({this.style});
-  final TextStyle? style;
-
-  static const String text = 'Kamera ile okut veya Bul-Getir → QR okut';
+  const _Hint({required this.style});
+  final TextStyle style;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: text,
-      excludeSemantics: true,
-      child: Text.rich(
-        TextSpan(
-          children: [
-            const TextSpan(text: 'Kamera ile okut veya Bul-Getir '),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Icon(Icons.arrow_forward_rounded, size: (style?.fontSize ?? 12) + 1, color: style?.color),
-            ),
-            const TextSpan(text: ' QR okut'),
-          ],
-        ),
-        textAlign: TextAlign.center,
-        style: style,
+    return Text.rich(
+      TextSpan(
+        children: [
+          const TextSpan(text: 'Kamera ile okutun veya ${AppConfig.appName} '),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Icon(AppIcons.forward, size: (style.fontSize ?? 12) - 1, color: style.color),
+          ),
+          const TextSpan(text: ' QR okut'),
+        ],
       ),
-    );
-  }
-}
-
-class _Brand extends StatelessWidget {
-  const _Brand({this.style});
-  final TextStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(6)),
-          child: const Icon(Icons.travel_explore_rounded, size: 14, color: Colors.white),
-        ),
-        const SizedBox(width: Gap.sm),
-        Text(
-          AppConfig.appName,
-          style: style?.copyWith(color: AppColors.navy, fontWeight: FontWeight.w800, letterSpacing: 0.2),
-        ),
-      ],
+      textAlign: TextAlign.center,
+      style: style,
     );
   }
 }

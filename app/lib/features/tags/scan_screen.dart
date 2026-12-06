@@ -1,6 +1,16 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoActivityIndicator,
+        CupertinoAlertDialog,
+        CupertinoDialogAction,
+        CupertinoNavigationBar,
+        CupertinoTextField,
+        CupertinoTheme,
+        CupertinoThemeData,
+        showCupertinoDialog;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -19,6 +29,9 @@ import 'package:mobile_scanner/mobile_scanner.dart'
         TorchState;
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/ios_page.dart';
 import 'tag_utils.dart';
 
 /// QR okutma: kamera ile tarama; kamera yoksa veya izin verilmediyse
@@ -68,7 +81,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       case AppLifecycleState.resumed:
         // Yalnızca arka plana geçerken durdurulan kamera yeniden açılır. Hata
         // durumunda her dönüşte denemek alternatif paneli titretir; kullanıcı
-        // izni verdiyse "Kamerayı tekrar dene" ile açar.
+        // izni verdiyse "Kamerayı tekrar deneyin" ile açar.
         if (!value.isRunning && !value.isStarting && value.error == null) unawaited(_restart());
       case AppLifecycleState.inactive:
         if (value.isRunning) unawaited(_controller.stop());
@@ -150,193 +163,295 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       // mobile_scanner, iOS simülatöründe dosyadan QR okumayı desteklemiyor.
       debugPrint('Görselden okuma desteklenmiyor: $e');
       if (mounted) {
-        _snack('Bu cihazda görselden QR okunamıyor. Kodu elle girebilirsin.');
+        _snack('Bu cihazda görselden QR okunamıyor. Kodu elle girebilirsiniz.');
         await _enterManually();
       }
     } catch (e) {
       debugPrint('Görsel okunamadı: $e');
-      if (mounted) _snack('Görsel okunamadı. Başka bir görsel dene.');
+      if (mounted) _snack('Görsel okunamadı. Başka bir görsel deneyin.');
     } finally {
       if (mounted) setState(() => _picking = false);
     }
   }
 
   Future<void> _enterManually() async {
-    final id = await showDialog<String>(context: context, builder: (_) => const _ManualCodeDialog());
+    final id = await showCupertinoDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => const _ManualCodeDialog(),
+    );
     if (id != null && mounted) _open(id);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
-        systemOverlayStyle: SystemUiOverlayStyle.light,
-        title: const Text(
-          'QR okut',
-          style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
-        ),
-        actions: [
-          ValueListenableBuilder<MobileScannerState>(
-            valueListenable: _controller,
-            builder: (context, state, _) {
-              if (!state.isRunning || state.torchState == TorchState.unavailable) return const SizedBox.shrink();
-              final on = state.torchState == TorchState.on;
-              return IconButton(
-                tooltip: on ? 'Feneri kapat' : 'Feneri aç',
-                icon: Icon(on ? Icons.flash_on_rounded : Icons.flash_off_rounded),
-                onPressed: () => unawaited(_controller.toggleTorch()),
-              );
-            },
-          ),
-          const SizedBox(width: Gap.xs),
-        ],
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = constraints.biggest;
-          final side = math.min(size.width * 0.68, 280.0);
-          final window = Rect.fromCenter(center: Offset(size.width / 2, size.height * 0.42), width: side, height: side);
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              MobileScanner(
-                controller: _controller,
-                onDetect: _onDetect,
-                placeholderBuilder: (_) => const ColoredBox(color: Colors.black),
-                errorBuilder: (_, _) => const ColoredBox(color: Colors.black),
+    return ValueListenableBuilder<MobileScannerState>(
+      valueListenable: _controller,
+      builder: (context, state, _) {
+        final error = state.error;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            const ColoredBox(color: Colors.black),
+            MobileScanner(
+              controller: _controller,
+              onDetect: _onDetect,
+              placeholderBuilder: (_) => const ColoredBox(color: Colors.black),
+              errorBuilder: (_, _) => const ColoredBox(color: Colors.black),
+            ),
+            if (error == null)
+              _CameraChrome(
+                state: state,
+                picking: _picking,
+                onGallery: _pickFromGallery,
+                onManual: _enterManually,
+                onTorch: () => unawaited(_controller.toggleTorch()),
+              )
+            else
+              _CameraFallback(
+                error: error,
+                busy: _picking,
+                onGallery: _pickFromGallery,
+                onManual: _enterManually,
+                onRetry: _restart,
               ),
-              ValueListenableBuilder<MobileScannerState>(
-                valueListenable: _controller,
-                builder: (context, state, _) {
-                  final error = state.error;
-                  return Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (error != null)
-                        _CameraFallback(
-                          error: error,
-                          busy: _picking,
-                          onGallery: _pickFromGallery,
-                          onManual: _enterManually,
-                          onRetry: _restart,
-                        )
-                      else ...[
-                        IgnorePointer(child: CustomPaint(painter: _ScanWindowPainter(window))),
-                        if (!state.isRunning)
-                          Positioned.fromRect(
-                            rect: window,
-                            child: const Center(child: CircularProgressIndicator(color: Colors.white)),
-                          ),
-                        Positioned(
-                          left: Gap.xl,
-                          right: Gap.xl,
-                          top: window.bottom + Gap.xl,
-                          child: const Text(
-                            'Etiketteki QR kodu çerçeveye getir',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: SafeArea(
-                            top: false,
-                            minimum: const EdgeInsets.only(bottom: Gap.lg),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: Gap.lg),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: _GlassButton(
-                                      icon: Icons.photo_library_outlined,
-                                      label: 'Galeriden seç',
-                                      busy: _picking,
-                                      onPressed: _pickFromGallery,
-                                    ),
-                                  ),
-                                  const SizedBox(width: Gap.md),
-                                  Expanded(
-                                    child: _GlassButton(
-                                      icon: Icons.keyboard_alt_outlined,
-                                      label: 'Kodu elle gir',
-                                      onPressed: _enterManually,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
-                },
-              ),
-            ],
-          );
-        },
-      ),
+          ],
+        );
+      },
     );
   }
 }
 
-/// Kamera önizlemesinin üstünde, ortası yuvarlak köşeli açık karartma.
-class _ScanWindowPainter extends CustomPainter {
-  _ScanWindowPainter(this.window);
-  final Rect window;
+/// Kamera açıkken: saydam gezinme çubuğu, ortada vizör, altta yuvarlak düğmeler.
+/// Kamera görüntüsü üzerinde her zaman koyu görünüm kullanılır.
+class _CameraChrome extends StatelessWidget {
+  const _CameraChrome({
+    required this.state,
+    required this.picking,
+    required this.onGallery,
+    required this.onManual,
+    required this.onTorch,
+  });
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final hole = RRect.fromRectAndRadius(window, const Radius.circular(24));
-    final shade = Path.combine(PathOperation.difference, Path()..addRect(Offset.zero & size), Path()..addRRect(hole));
-    canvas.drawPath(shade, Paint()..color = Colors.black.withValues(alpha: 0.55));
-    canvas.drawRRect(
-      hole,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ScanWindowPainter old) => old.window != window;
-}
-
-/// Kamera görüntüsü üzerinde yarı saydam düğme.
-class _GlassButton extends StatelessWidget {
-  const _GlassButton({required this.icon, required this.label, required this.onPressed, this.busy = false});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-  final bool busy;
+  final MobileScannerState state;
+  final bool picking;
+  final VoidCallback onGallery;
+  final VoidCallback onManual;
+  final VoidCallback onTorch;
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton.icon(
-      style: FilledButton.styleFrom(
-        backgroundColor: Colors.white.withValues(alpha: 0.16),
-        foregroundColor: Colors.white,
-        minimumSize: const Size(0, 52),
-        padding: const EdgeInsets.symmetric(horizontal: Gap.md),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.28)),
-        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
+    final torchAvailable = state.isRunning && state.torchState != TorchState.unavailable;
+    final torchOn = state.torchState == TorchState.on;
+    return Theme(
+      data: AppTheme.dark(),
+      child: CupertinoTheme(
+        data: const CupertinoThemeData(brightness: Brightness.dark, primaryColor: Colors.white),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          extendBodyBehindAppBar: true,
+          appBar: CupertinoNavigationBar(
+            middle: Text('QR okut', style: AppText.headline.copyWith(color: Colors.white)),
+            backgroundColor: Colors.transparent,
+            border: null,
+            brightness: Brightness.dark,
+            automaticBackgroundVisibility: false,
+            enableBackgroundFilterBlur: false,
+          ),
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              final size = constraints.biggest;
+              final side = math.min(size.width * 0.68, 280.0);
+              final window = Rect.fromCenter(
+                center: Offset(size.width / 2, size.height * 0.42),
+                width: side,
+                height: side,
+              );
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  IgnorePointer(child: CustomPaint(painter: _ViewfinderPainter(window))),
+                  if (!state.isRunning)
+                    Positioned.fromRect(
+                      rect: window,
+                      child: const Center(child: CupertinoActivityIndicator(color: Colors.white, radius: 13)),
+                    ),
+                  Positioned(
+                    left: Gap.xxl,
+                    right: Gap.xxl,
+                    top: window.bottom + Gap.xl,
+                    child: Text(
+                      'Etiketteki QR kodu çerçeveye getirin',
+                      textAlign: TextAlign.center,
+                      style: AppText.headline.copyWith(color: Colors.white),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: SafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.only(bottom: Gap.xl),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _RoundButton(
+                            icon: AppIcons.photo,
+                            label: 'Fotoğraflar',
+                            semanticLabel: 'Fotoğraflardan seçin',
+                            busy: picking,
+                            onPressed: onGallery,
+                          ),
+                          if (torchAvailable)
+                            _RoundButton(
+                              icon: torchOn ? AppIcons.torchOn : AppIcons.torch,
+                              label: 'Fener',
+                              semanticLabel: torchOn ? 'Feneri kapatın' : 'Feneri açın',
+                              selected: torchOn,
+                              onPressed: onTorch,
+                            ),
+                          _RoundButton(
+                            icon: AppIcons.keyboard,
+                            label: 'Elle girin',
+                            semanticLabel: 'Kodu elle girin',
+                            onPressed: onManual,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
-      onPressed: busy ? null : onPressed,
-      icon: busy
-          ? const SizedBox.square(
-              dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
-            )
-          : Icon(icon, size: 20),
-      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+  }
+}
+
+/// Vizör: dışı karartılmış, köşeleri dört beyaz köşebentle çizilmiş kare.
+class _ViewfinderPainter extends CustomPainter {
+  _ViewfinderPainter(this.window);
+  final Rect window;
+
+  static const double radius = 20;
+  static const double bracket = 34;
+  static const double stroke = 3;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hole = RRect.fromRectAndRadius(window, const Radius.circular(radius));
+    final shade = Path.combine(PathOperation.difference, Path()..addRect(Offset.zero & size), Path()..addRRect(hole));
+    canvas.drawPath(shade, Paint()..color = Colors.black.withValues(alpha: 0.5));
+
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    const r = radius;
+    final l = window.left, t = window.top, rt = window.right, b = window.bottom;
+    // Sol üst, sağ üst, sağ alt, sol alt.
+    canvas.drawPath(
+      Path()
+        ..moveTo(l, t + bracket)
+        ..lineTo(l, t + r)
+        ..arcToPoint(Offset(l + r, t), radius: const Radius.circular(r))
+        ..lineTo(l + bracket, t),
+      paint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(rt - bracket, t)
+        ..lineTo(rt - r, t)
+        ..arcToPoint(Offset(rt, t + r), radius: const Radius.circular(r))
+        ..lineTo(rt, t + bracket),
+      paint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(rt, b - bracket)
+        ..lineTo(rt, b - r)
+        ..arcToPoint(Offset(rt - r, b), radius: const Radius.circular(r))
+        ..lineTo(rt - bracket, b),
+      paint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(l + bracket, b)
+        ..lineTo(l + r, b)
+        ..arcToPoint(Offset(l, b - r), radius: const Radius.circular(r))
+        ..lineTo(l, b - bracket),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ViewfinderPainter old) => old.window != window;
+}
+
+/// Kamera görüntüsü üzerinde 56 pt yuvarlak düğme ve altında kısa etiket.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.icon,
+    required this.label,
+    required this.semanticLabel,
+    required this.onPressed,
+    this.busy = false,
+    this.selected = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String semanticLabel;
+  final VoidCallback onPressed;
+  final bool busy;
+  final bool selected;
+
+  static const double size = 56;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: !busy,
+      selected: selected,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: busy ? null : onPressed,
+        child: SizedBox(
+          width: 88,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: size,
+                height: size,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? Colors.white : Colors.white.withValues(alpha: 0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: busy
+                    ? const CupertinoActivityIndicator(color: Colors.white)
+                    : Icon(icon, size: 24, color: selected ? Colors.black : Colors.white),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.caption1.copyWith(color: Colors.white),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -359,88 +474,58 @@ class _CameraFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (IconData icon, String title, String message) = switch (error.errorCode) {
+    const alternatives = 'QR görselini fotoğraflarınızdan seçebilir ya da kodu elle girebilirsiniz.';
+    final (String title, String message) = switch (error.errorCode) {
       MobileScannerErrorCode.permissionDenied => (
-        Icons.no_photography_outlined,
         'Kamera izni verilmedi',
-        'QR okutmak için Ayarlar > Bul-Getir > Kamera iznini aç. Bu arada QR görselini galeriden seçebilir ya da kodu elle girebilirsin.',
+        'QR okutmak için Ayarlar > Bul-Getir bölümünden kamera iznini açın. Bu arada $alternatives',
       ),
       MobileScannerErrorCode.unsupported => (
-        Icons.videocam_off_outlined,
         'Kamera kullanılamıyor',
-        'Bu cihazda kamera bulunamadı (ör. simülatör). QR görselini galeriden seçebilir ya da kodu elle girebilirsin.',
+        'Bu cihazda kamera bulunamadı. $alternatives',
       ),
       _ => (
-        Icons.error_outline_rounded,
         'Kamera açılamadı',
-        'Kamerayı başlatırken bir sorun oluştu. QR görselini galeriden seçebilir ya da kodu elle girebilirsin.',
+        'Kamera başlatılırken bir sorun oluştu. $alternatives',
       ),
     };
     final canRetry = error.errorCode != MobileScannerErrorCode.unsupported;
-    return ColoredBox(
-      color: AppColors.navyDeep,
-      child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(Gap.xl, kToolbarHeight, Gap.xl, Gap.xl),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.10), shape: BoxShape.circle),
-                      child: Icon(icon, size: 34, color: Colors.white),
+    final p = AppPalette.of(context);
+    return InlinePage(
+      title: 'QR okut',
+      grouped: false,
+      body: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: EmptyState(
+              icon: AppIcons.camera,
+              title: title,
+              message: message,
+              action: SizedBox(
+                width: 300,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: busy ? null : onGallery,
+                      icon: busy
+                          ? CupertinoActivityIndicator(color: p.tertiaryLabel)
+                          : const Icon(AppIcons.photo, size: 20),
+                      label: const Text('Fotoğraflardan seçin'),
                     ),
-                  ),
-                  const SizedBox(height: Gap.lg),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: Gap.sm),
-                  Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.darkInkMuted, fontSize: 15, height: 1.4),
-                  ),
-                  const SizedBox(height: Gap.xl),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.navy,
-                      disabledBackgroundColor: Colors.white.withValues(alpha: 0.5),
+                    const SizedBox(height: Gap.md),
+                    OutlinedButton.icon(
+                      onPressed: onManual,
+                      icon: const Icon(AppIcons.keyboard, size: 20),
+                      label: const Text('Kodu elle girin'),
                     ),
-                    onPressed: busy ? null : onGallery,
-                    icon: busy
-                        ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.2))
-                        : const Icon(Icons.photo_library_outlined),
-                    label: const Text('Galeriden seç'),
-                  ),
-                  const SizedBox(height: Gap.md),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(color: Colors.white.withValues(alpha: 0.4)),
-                    ),
-                    onPressed: onManual,
-                    icon: const Icon(Icons.keyboard_alt_outlined),
-                    label: const Text('Kodu elle gir'),
-                  ),
-                  if (canRetry) ...[
-                    const SizedBox(height: Gap.sm),
-                    TextButton(
-                      style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(44, 48)),
-                      onPressed: onRetry,
-                      child: const Text('Kamerayı tekrar dene'),
-                    ),
+                    if (canRetry) ...[
+                      const SizedBox(height: Gap.sm),
+                      TextButton(onPressed: onRetry, child: const Text('Kamerayı tekrar deneyin')),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -450,7 +535,7 @@ class _CameraFallback extends StatelessWidget {
   }
 }
 
-/// Bağlantıyı ya da etiket kodunu elle girme penceresi.
+/// Bağlantıyı ya da etiket kodunu elle girme penceresi (iOS uyarı penceresi).
 class _ManualCodeDialog extends StatefulWidget {
   const _ManualCodeDialog();
 
@@ -481,7 +566,7 @@ class _ManualCodeDialogState extends State<_ManualCodeDialog> {
   void _submit() {
     final id = TagText.parseInput(_text.text);
     if (id == null) {
-      setState(() => _error = 'Geçerli bir bağlantı ya da kod gir');
+      setState(() => _error = 'Bu bir Bul-Getir etiketi değil. Bağlantıyı ya da kodu kontrol edin.');
       return;
     }
     Navigator.pop(context, id);
@@ -489,45 +574,54 @@ class _ManualCodeDialogState extends State<_ManualCodeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return AlertDialog(
-      title: const Text('Kodu elle gir'),
+    final p = AppPalette.of(context);
+    return CupertinoAlertDialog(
+      title: const Text('Kodu elle girin'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Etiket bağlantısını (bulgetir://app/tag/…) ya da yalnızca etiket kodunu yaz.',
-            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
+          const SizedBox(height: Gap.xs),
+          const Text('Etiket bağlantısını (bulgetir://app/tag/…) ya da yalnızca etiket kodunu yazın.'),
           const SizedBox(height: Gap.md),
-          TextField(
+          CupertinoTextField(
             controller: _text,
             autofocus: true,
             autocorrect: false,
             enableSuggestions: false,
             keyboardType: TextInputType.url,
             textInputAction: TextInputAction.go,
+            placeholder: 'Bağlantı veya kod',
+            style: AppText.subheadline.copyWith(color: p.label),
+            placeholderStyle: AppText.subheadline.copyWith(color: p.placeholder),
+            cursorColor: p.tint,
             onSubmitted: (_) => _submit(),
             onChanged: (_) {
               if (_error != null) setState(() => _error = null);
             },
-            decoration: InputDecoration(
-              hintText: 'Bağlantı veya kod',
-              errorText: _error,
-              errorMaxLines: 2,
-              suffixIcon: IconButton(
-                tooltip: 'Yapıştır',
-                icon: const Icon(Icons.content_paste_rounded),
-                onPressed: _paste,
+            suffix: Semantics(
+              button: true,
+              label: 'Yapıştırın',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _paste,
+                child: SizedBox(
+                  width: Gap.minTap,
+                  height: 34,
+                  child: Icon(AppIcons.paste, size: 18, color: p.tint),
+                ),
               ),
             ),
           ),
+          if (_error != null) ...[
+            const SizedBox(height: Gap.sm),
+            Text(_error!, style: AppText.footnote.copyWith(color: p.danger)),
+          ],
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
-        TextButton(onPressed: _submit, child: const Text('Aç')),
+        CupertinoDialogAction(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
+        CupertinoDialogAction(isDefaultAction: true, onPressed: _submit, child: const Text('Açın')),
       ],
     );
   }

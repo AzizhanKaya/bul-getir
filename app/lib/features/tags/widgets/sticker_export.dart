@@ -16,7 +16,7 @@ class StickerExporter {
   StickerExporter._();
 
   /// [boundaryKey] bir [RepaintBoundary]'ye verilmiş olmalı. Baskı için
-  /// yüksek çözünürlük kullanılır (280 pt genişlik × 4 ≈ 1120 px).
+  /// yüksek çözünürlük kullanılır (300 pt genişlik × 4 = 1200 px).
   static Future<Uint8List> capturePng(GlobalKey boundaryKey, {double pixelRatio = 4}) async {
     final boundary = boundaryKey.currentContext?.findRenderObject();
     if (boundary is! RenderRepaintBoundary) {
@@ -47,7 +47,7 @@ class StickerExporter {
     return SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: 'image/png')],
-        text: '"${tag.label}" için Bul-Getir QR etiketi. Yazdırıp eşyana yapıştır.',
+        text: '"${tag.label}" için Bul-Getir QR etiketi. Yazdırıp eşyanıza yapıştırın.',
         subject: 'Bul-Getir QR etiketi',
         sharePositionOrigin: origin,
       ),

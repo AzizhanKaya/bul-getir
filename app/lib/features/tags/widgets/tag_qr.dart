@@ -4,8 +4,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
 
-/// Etiketin QR kodu. Okunabilirlik için tema ne olursa olsun koyu modüller
-/// ve beyaz zemin kullanılır.
+/// Etiketin QR kodu. Okunabilirlik için tema ne olursa olsun siyah modüller
+/// ve beyaz zemin kullanılır; hata düzeltme seviyesi Q.
 class TagQrCode extends StatelessWidget {
   const TagQrCode({super.key, required this.tagId, required this.size, this.padding = EdgeInsets.zero});
 
@@ -13,7 +13,7 @@ class TagQrCode extends StatelessWidget {
   final double size;
   final EdgeInsets padding;
 
-  static const Color moduleColor = AppColors.navyDeep;
+  static const Color moduleColor = Colors.black;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +32,7 @@ class TagQrCode extends StatelessWidget {
 
 /// Listelerde kullanılan küçük QR önizlemesi (beyaz kutu içinde).
 class TagQrThumbnail extends StatelessWidget {
-  const TagQrThumbnail({super.key, required this.tagId, this.size = 56, this.dimmed = false});
+  const TagQrThumbnail({super.key, required this.tagId, this.size = 36, this.dimmed = false});
 
   final String tagId;
   final double size;
@@ -40,20 +40,21 @@ class TagQrThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final line = Theme.of(context).colorScheme.outlineVariant;
+    final p = AppPalette.of(context);
+    final inset = (size * 0.09).roundToDouble();
     return Opacity(
-      opacity: dimmed ? 0.45 : 1,
+      opacity: dimmed ? 0.4 : 1,
       child: Container(
         width: size,
         height: size,
-        padding: const EdgeInsets.all(5),
+        padding: EdgeInsets.all(inset),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(Gap.radiusSm),
-          border: Border.all(color: line),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: p.separator, width: 0.5),
         ),
         child: ExcludeSemantics(
-          child: TagQrCode(tagId: tagId, size: size - 12),
+          child: TagQrCode(tagId: tagId, size: size - inset * 2 - 1),
         ),
       ),
     );
