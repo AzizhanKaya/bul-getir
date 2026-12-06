@@ -1,15 +1,21 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/illustration.dart';
+import '../../core/widgets/ios_dialogs.dart';
+import '../../core/widgets/ios_page.dart';
 import '../../core/widgets/item_card.dart';
 import '../../data/models/item.dart';
 import '../../data/repositories/item_repository.dart';
+import 'profile_widgets.dart';
 import 'swipe_background.dart';
 
-/// Takip edilen (favori) ilanlar. Kaydırarak veya basılı tutarak çıkarılır.
+/// Takip edilen (favori) ilanlar. Sola kaydırarak veya basılı tutarak çıkarılır.
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
 
@@ -37,7 +43,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       await repo.toggleFavorite(item.id);
     } catch (e) {
       if (mounted) setState(() => _hidden.remove(item.id));
-      messenger.showSnackBar(const SnackBar(content: Text('Favorilerden çıkarılamadı. Tekrar dene.')));
+      messenger.showSnackBar(const SnackBar(content: Text('Favorilerden çıkarılamadı. Lütfen tekrar deneyin.')));
       return;
     }
     messenger.hideCurrentSnackBar();
@@ -51,7 +57,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             await repo.toggleFavorite(item.id);
             if (mounted) setState(() => _hidden.remove(item.id));
           } catch (_) {
-            messenger.showSnackBar(const SnackBar(content: Text('Geri alınamadı.')));
+            messenger.showSnackBar(const SnackBar(content: Text('Geri alınamadı. Lütfen tekrar deneyin.')));
           }
         },
       ),
@@ -59,35 +65,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   Future<void> _showActions(Item item) async {
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.sm),
-              child: Text(
-                item.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.open_in_new_rounded),
-              title: const Text('İlanı aç'),
-              onTap: () => Navigator.pop(context, 'open'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.heart_broken_outlined, color: AppColors.danger),
-              title: const Text('Favorilerden çıkar', style: TextStyle(color: AppColors.danger)),
-              onTap: () => Navigator.pop(context, 'remove'),
-            ),
-            const SizedBox(height: Gap.sm),
-          ],
-        ),
-      ),
+    final action = await showIosActionSheet<String>(
+      context,
+      title: item.title,
+      actions: const [
+        SheetAction(label: 'İlanı aç', value: 'open'),
+        SheetAction(label: 'Favorilerden çıkar', value: 'remove', destructive: true),
+      ],
     );
     if (!mounted) return;
     if (action == 'open') context.push('/items/${item.id}');
@@ -96,52 +80,54 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Favoriler')),
+    final p = AppPalette.of(context);
+    return InlinePage(
+      title: 'Favoriler',
+      grouped: false,
       body: StreamBuilder<List<Item>>(
         stream: _items,
         builder: (context, snap) {
           if (snap.hasError) {
-            return const EmptyState(
-              icon: Icons.error_outline_rounded,
-              title: 'Favoriler yüklenemedi',
-              message: 'Biraz sonra tekrar dene.',
+            return const ScrollableEmpty(
+              child: EmptyState(
+                icon: AppIcons.warning,
+                title: 'Favoriler yüklenemedi',
+                message: 'Bağlantınızı kontrol edip biraz sonra tekrar deneyin.',
+              ),
             );
           }
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const Center(child: CupertinoActivityIndicator());
           final items = snap.data!.where((i) => !_hidden.contains(i.id)).toList();
           if (items.isEmpty) {
-            return const EmptyState(
-              icon: Icons.favorite_border_rounded,
-              color: AppColors.lost,
-              title: 'Favori ilanın yok',
-              message: 'İlan detayındaki kalp simgesiyle takip etmek istediğin ilanları buraya ekle.',
+            return ScrollableEmpty(
+              child: EmptyState(
+                icon: AppIcons.favorite,
+                illustration: Illustrations.emptyFavorites,
+                color: p.secondaryLabel,
+                title: 'Favori ilanınız yok',
+                message: 'Takip etmek istediğiniz ilanları, ilan ayrıntısındaki kalp simgesiyle buraya ekleyin.',
+              ),
             );
           }
-          final theme = Theme.of(context);
-          return ListView.separated(
-            padding: EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.lg, Gap.lg + MediaQuery.paddingOf(context).bottom),
-            itemCount: items.length + 1,
-            separatorBuilder: (_, i) => SizedBox(height: i == 0 ? Gap.md : Gap.sm),
+          return ListView.builder(
+            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + Gap.lg),
+            itemCount: items.length,
             itemBuilder: (context, i) {
-              if (i == 0) {
-                return Text(
-                  'Çıkarmak için sola kaydır veya basılı tut.',
-                  style: theme.textTheme.bodySmall,
-                );
-              }
-              final item = items[i - 1];
+              final item = items[i];
               return Dismissible(
                 key: ValueKey('fav-${item.id}'),
                 direction: DismissDirection.endToStart,
-                background: const SwipeBackground(icon: Icons.heart_broken_outlined, label: 'Çıkar'),
+                background: const SwipeBackground(icon: AppIcons.unfavorite, label: 'Çıkar'),
                 onDismissed: (_) => _remove(item),
-                child: GestureDetector(
-                  onLongPress: () => _showActions(item),
-                  child: ItemCard(
-                    item: item,
-                    showType: true,
-                    onTap: () => context.push('/items/${item.id}'),
+                child: ColoredBox(
+                  color: p.background,
+                  child: GestureDetector(
+                    onLongPress: () => _showActions(item),
+                    child: ItemCard(
+                      item: item,
+                      separator: i < items.length - 1,
+                      onTap: () => context.push('/items/${item.id}'),
+                    ),
                   ),
                 ),
               );

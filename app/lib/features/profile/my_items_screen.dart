@@ -1,12 +1,18 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoActivityIndicator, CupertinoSlidingSegmentedControl;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/illustration.dart';
+import '../../core/widgets/ios_page.dart';
 import '../../core/widgets/item_card.dart';
 import '../../data/models/item.dart';
 import '../../data/repositories/item_repository.dart';
+import 'profile_widgets.dart';
 
 /// İlanlarım ekranındaki durum filtresi.
 enum MyItemsFilter {
@@ -24,7 +30,7 @@ enum MyItemsFilter {
       };
 }
 
-/// Kullanıcının kendi ilanları.
+/// Kullanıcının kendi ilanları: durum süzgeci ve düz ilan listesi.
 class MyItemsScreen extends StatefulWidget {
   const MyItemsScreen({super.key});
 
@@ -44,22 +50,27 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('İlanlarım')),
+    return InlinePage(
+      title: 'İlanlarım',
+      grouped: false,
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.lg, Gap.md),
+            padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.sm),
             child: SizedBox(
               width: double.infinity,
-              child: SegmentedButton<MyItemsFilter>(
-                showSelectedIcon: false,
-                segments: [
+              child: CupertinoSlidingSegmentedControl<MyItemsFilter>(
+                groupValue: _filter,
+                onValueChanged: (f) {
+                  if (f != null) setState(() => _filter = f);
+                },
+                children: {
                   for (final f in MyItemsFilter.values)
-                    ButtonSegment(value: f, label: Text(f.label, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                ],
-                selected: {_filter},
-                onSelectionChanged: (s) => setState(() => _filter = s.first),
+                    f: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Gap.xs, vertical: 6),
+                      child: Text(f.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                },
               ),
             ),
           ),
@@ -68,36 +79,38 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
               stream: _items,
               builder: (context, snap) {
                 if (snap.hasError) {
-                  return const EmptyState(
-                    icon: Icons.error_outline_rounded,
-                    title: 'İlanlar yüklenemedi',
-                    message: 'Biraz sonra tekrar dene.',
+                  return const ScrollableEmpty(
+                    child: EmptyState(
+                      icon: AppIcons.warning,
+                      title: 'İlanlar yüklenemedi',
+                      message: 'Bağlantınızı kontrol edip biraz sonra tekrar deneyin.',
+                    ),
                   );
                 }
-                if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+                if (!snap.hasData) return const Center(child: CupertinoActivityIndicator());
                 final all = snap.data!;
-                if (all.isEmpty) return const _NoItems();
+                if (all.isEmpty) return const ScrollableEmpty(child: _NoItems());
                 final visible = all.where(_filter.matches).toList();
                 if (visible.isEmpty) {
-                  return EmptyState(
-                    icon: _filter == MyItemsFilter.open ? Icons.inbox_outlined : Icons.check_circle_outline_rounded,
-                    color: _filter == MyItemsFilter.resolved ? AppColors.resolved : null,
-                    title: _filter == MyItemsFilter.open ? 'Açık ilanın yok' : 'Henüz teslim edilen yok',
-                    message: _filter == MyItemsFilter.open
-                        ? 'Tüm ilanların teslim edildi olarak kapanmış.'
-                        : 'Eşya sahibine ulaşınca ilanı "Teslim edildi" olarak işaretle.',
+                  final open = _filter == MyItemsFilter.open;
+                  return ScrollableEmpty(
+                    child: EmptyState(
+                      icon: open ? AppIcons.myItems : AppIcons.resolved,
+                      title: open ? 'Açık ilanınız yok' : 'Teslim edilen ilan yok',
+                      message: open
+                          ? 'Tüm ilanlarınız "Teslim edildi" olarak kapanmış.'
+                          : 'Eşya sahibine ulaştığında ilanı "Teslim edildi" olarak işaretleyin.',
+                    ),
                   );
                 }
-                return ListView.separated(
-                  padding: EdgeInsets.fromLTRB(
-                      Gap.lg, 0, Gap.lg, Gap.lg + MediaQuery.paddingOf(context).bottom),
+                return ListView.builder(
+                  padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + Gap.lg),
                   itemCount: visible.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: Gap.sm),
                   itemBuilder: (context, i) {
                     final item = visible[i];
                     return ItemCard(
                       item: item,
-                      showType: true,
+                      separator: i < visible.length - 1,
                       onTap: () => context.push('/items/${item.id}'),
                     );
                   },
@@ -117,27 +130,27 @@ class _NoItems extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return EmptyState(
-      icon: Icons.inventory_2_outlined,
-      title: 'Henüz ilanın yok',
-      message: 'Kaybettiğin ya da bulduğun bir eşya için ilan aç.',
-      action: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: Gap.sm,
-        runSpacing: Gap.sm,
-        children: [
-          FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.lost, foregroundColor: Colors.white),
-            onPressed: () => context.push('/items/new?type=${ItemType.lost.value}'),
-            icon: const Icon(Icons.search_rounded),
-            label: const Text('Kayıp ilanı'),
-          ),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.found, foregroundColor: Colors.white),
-            onPressed: () => context.push('/items/new?type=${ItemType.found.value}'),
-            icon: const Icon(Icons.volunteer_activism_rounded),
-            label: const Text('Bulundu ilanı'),
-          ),
-        ],
+      icon: AppIcons.myItems,
+      illustration: Illustrations.emptyLost,
+      color: AppPalette.of(context).secondaryLabel,
+      title: 'Henüz ilanınız yok',
+      message: 'Kaybettiğiniz ya da bulduğunuz bir eşya için ilan açın.',
+      action: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 280),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OutlinedButton(
+              onPressed: () => context.push('/items/new?type=${ItemType.lost.value}'),
+              child: const Text('Kayıp ilanı aç'),
+            ),
+            const SizedBox(height: Gap.sm),
+            OutlinedButton(
+              onPressed: () => context.push('/items/new?type=${ItemType.found.value}'),
+              child: const Text('Bulundu ilanı aç'),
+            ),
+          ],
+        ),
       ),
     );
   }

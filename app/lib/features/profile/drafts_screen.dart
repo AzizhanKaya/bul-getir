@@ -1,14 +1,18 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator, CupertinoListTileChevron;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/badges.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/ios_page.dart';
 import '../../core/widgets/item_photo.dart';
 import '../../data/models/item.dart';
 import '../../data/repositories/item_repository.dart';
+import 'profile_widgets.dart';
 import 'swipe_background.dart';
 
 /// Yalnızca bu cihazda saklanan, henüz yayınlanmamış ilanlar.
@@ -57,53 +61,61 @@ class _DraftsScreenState extends State<DraftsScreen> {
         await repo.delete(item);
       } catch (e) {
         if (mounted) setState(() => _hidden.remove(item.id));
-        messenger.showSnackBar(const SnackBar(content: Text('Taslak silinemedi. Tekrar dene.')));
+        messenger.showSnackBar(const SnackBar(content: Text('Taslak silinemedi. Lütfen tekrar deneyin.')));
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Taslaklar')),
+    final p = AppPalette.of(context);
+    return InlinePage(
+      title: 'Taslaklar',
+      grouped: false,
       body: StreamBuilder<List<Item>>(
         stream: _drafts,
         builder: (context, snap) {
           if (snap.hasError) {
-            return const EmptyState(
-              icon: Icons.error_outline_rounded,
-              title: 'Taslaklar yüklenemedi',
-              message: 'Biraz sonra tekrar dene.',
+            return const ScrollableEmpty(
+              child: EmptyState(
+                icon: AppIcons.warning,
+                title: 'Taslaklar yüklenemedi',
+                message: 'Uygulamayı kapatıp açtıktan sonra tekrar deneyin.',
+              ),
             );
           }
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const Center(child: CupertinoActivityIndicator());
           final drafts = snap.data!.where((d) => !_hidden.contains(d.id)).toList();
           if (drafts.isEmpty) {
-            return const EmptyState(
-              icon: Icons.edit_note_rounded,
-              title: 'Taslak yok',
-              message: 'İlan formunda taslak olarak kaydettiklerin burada durur. İnternet olmasa da kaydedebilirsin.',
+            return const ScrollableEmpty(
+              child: EmptyState(
+                icon: AppIcons.drafts,
+                title: 'Taslak yok',
+                message: 'İlan formunda taslak olarak kaydettikleriniz burada durur. '
+                    'İnternet bağlantısı olmadan da kaydedebilirsiniz.',
+              ),
             );
           }
-          final theme = Theme.of(context);
-          return ListView.separated(
-            padding: EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.lg, Gap.lg + MediaQuery.paddingOf(context).bottom),
+          return ListView.builder(
+            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + Gap.lg),
             itemCount: drafts.length + 1,
-            separatorBuilder: (_, i) => SizedBox(height: i == 0 ? Gap.md : Gap.sm),
             itemBuilder: (context, i) {
               if (i == 0) {
-                return Text(
-                  'Taslaklar yalnızca bu cihazda saklanır. Silmek için sola kaydır.',
-                  style: theme.textTheme.bodySmall,
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.sm),
+                  child: Text(
+                    'Taslaklar yalnızca bu cihazda saklanır. Silmek için sola kaydırın.',
+                    style: AppText.footnote.copyWith(color: p.secondaryLabel),
+                  ),
                 );
               }
               final item = drafts[i - 1];
               return Dismissible(
                 key: ValueKey('draft-${item.id}'),
                 direction: DismissDirection.endToStart,
-                background: const SwipeBackground(icon: Icons.delete_outline_rounded, label: 'Sil'),
+                background: const SwipeBackground(icon: AppIcons.delete, label: 'Sil'),
                 onDismissed: (_) => _delete(item),
-                child: _DraftTile(item: item, onTap: () => _open(item)),
+                child: _DraftRow(item: item, separator: i < drafts.length, onTap: () => _open(item)),
               );
             },
           );
@@ -113,57 +125,84 @@ class _DraftsScreenState extends State<DraftsScreen> {
   }
 }
 
-class _DraftTile extends StatelessWidget {
-  const _DraftTile({required this.item, required this.onTap});
+/// Taslak satırı: küçük resim, başlık, tür etiketi ve son düzenleme zamanı.
+class _DraftRow extends StatelessWidget {
+  const _DraftRow({required this.item, required this.separator, required this.onTap});
 
   final Item item;
+  final bool separator;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
+    final p = AppPalette.of(context);
     final untitled = item.title.trim().isEmpty;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(Gap.md),
-          child: Row(
-            children: [
-              ItemPhoto(item: item, size: 60),
-              const SizedBox(width: Gap.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      untitled ? 'Başlıksız taslak' : item.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: untitled ? muted : null,
-                        fontStyle: untitled ? FontStyle.italic : null,
+    final title = untitled ? 'Başlıksız taslak' : item.title;
+    final edited = 'Düzenlendi: ${Fmt.chatTime(item.updatedAt)}';
+    return Semantics(
+      button: true,
+      label: '$title, ${item.type.label} taslağı, $edited',
+      excludeSemantics: true,
+      child: Material(
+        color: p.background,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.only(left: Gap.page),
+            child: Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: ItemPhoto(item: item, size: 60, borderRadius: Gap.radiusSm),
+                ),
+                const SizedBox(width: Gap.md),
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: separator ? Border(bottom: BorderSide(color: p.separator, width: 0.5)) : null,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 80),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 10, 14, 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppText.headline.copyWith(
+                                      color: untitled ? p.secondaryLabel : p.label,
+                                    ),
+                                  ),
+                                  const SizedBox(height: Gap.xs + 2),
+                                  Wrap(
+                                    spacing: Gap.sm,
+                                    runSpacing: Gap.xs,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      TypeBadge(item.type, dense: true),
+                                      Text(edited, style: AppText.footnote.copyWith(color: p.secondaryLabel)),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: Gap.sm),
+                            const CupertinoListTileChevron(),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: Gap.sm),
-                    Wrap(
-                      spacing: Gap.sm,
-                      runSpacing: Gap.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        TypeBadge(item.type, dense: true),
-                        Text('Düzenlendi: ${Fmt.chatTime(item.updatedAt)}', style: theme.textTheme.labelSmall),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: Gap.xs),
-              Icon(Icons.chevron_right_rounded, color: muted),
-            ],
+              ],
+            ),
           ),
         ),
       ),

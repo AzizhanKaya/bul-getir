@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Sola kaydırınca kartın arkasında görünen kırmızı silme zemini.
+/// iOS kaydırma eylemi: satırın arkasında, sağa yaslı ikon ve etiketle
+/// kırmızı (yıkıcı) zemin.
 class SwipeBackground extends StatelessWidget {
   const SwipeBackground({super.key, required this.icon, required this.label});
 
@@ -11,20 +12,22 @@ class SwipeBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      alignment: Alignment.centerRight,
-      padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
-      decoration: BoxDecoration(
-        color: AppColors.danger,
-        borderRadius: BorderRadius.circular(Gap.radius),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-          const SizedBox(width: Gap.sm),
-          Icon(icon, color: Colors.white),
-        ],
+    final p = AppPalette.of(context);
+    return ColoredBox(
+      color: p.danger,
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 22, color: Colors.white),
+              const SizedBox(height: 3),
+              Text(label, style: AppText.footnote.copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
       ),
     );
   }

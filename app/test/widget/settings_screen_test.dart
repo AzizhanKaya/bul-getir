@@ -1,5 +1,7 @@
 import 'package:bul_getir/core/theme/app_theme.dart';
 import 'package:bul_getir/features/profile/settings_screen.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoAlertDialog, CupertinoDialogAction, CupertinoSwitch, CupertinoTextField;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,13 +30,28 @@ void main() {
   testWidgets('tema ve bildirim tercihleri kaydedilir', (tester) async {
     final h = await open(tester, dark: true);
 
-    expect(h.settings.themeMode, ThemeMode.system);
+    // Varsayılan görünüm açık.
+    expect(h.settings.themeMode, ThemeMode.light);
     await _tapVisible(tester, find.text('Koyu'));
     expect(h.settings.themeMode, ThemeMode.dark);
+    await _tapVisible(tester, find.text('Sistem'));
+    expect(h.settings.themeMode, ThemeMode.system);
 
     expect(h.settings.notifyMatches, isTrue);
-    await _tapVisible(tester, find.text('Eşleşme bildirimleri'));
+    expect(h.settings.notifyMessages, isTrue);
+    await _tapVisible(tester, find.byType(CupertinoSwitch).first);
     expect(h.settings.notifyMatches, isFalse);
+    await _tapVisible(tester, find.byType(CupertinoSwitch).last);
+    expect(h.settings.notifyMessages, isFalse);
+  });
+
+  testWidgets('hesap bilgileri ve sürüm gösterilir', (tester) async {
+    await open(tester);
+    expect(find.text('Ayşe Yılmaz'), findsOneWidget);
+    expect(find.text('ayse.yilmaz@ogr.iuc.edu.tr'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text(SettingsScreen.appVersion), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text(SettingsScreen.appVersion), findsOneWidget);
   });
 
   testWidgets('doğrulanmamış e-posta için uyarı gösterilir', (tester) async {
@@ -51,41 +68,59 @@ void main() {
     final auth = FakeAuthController(user: testUser);
     await open(tester, auth: auth);
 
-    await _tapVisible(tester, find.text('Ad soyad'));
-    await tester.enterText(find.byType(TextFormField), 'Ayşe Kaya');
+    await _tapVisible(tester, find.text('Ad soyad').first);
+    expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+    await tester.enterText(find.byType(CupertinoTextField), 'Ayşe Kaya');
     await tester.tap(find.text('Kaydet'));
     await tester.pumpAndSettle();
 
     expect(auth.calls, ['updateName:Ayşe Kaya']);
+    expect(find.byType(CupertinoAlertDialog), findsNothing);
     expect(find.text('Ayşe Kaya'), findsOneWidget);
-    expect(find.text('Adın güncellendi'), findsOneWidget);
+    expect(find.text('Adınız güncellendi'), findsOneWidget);
+  });
+
+  testWidgets('boş ad kaydedilmez', (tester) async {
+    final auth = FakeAuthController(user: testUser);
+    await open(tester, auth: auth);
+
+    await _tapVisible(tester, find.text('Ad soyad').first);
+    await tester.enterText(find.byType(CupertinoTextField), '   ');
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+
+    expect(auth.calls, isEmpty);
+    expect(find.text('Lütfen adınızı girin.'), findsOneWidget);
+    await tester.tap(find.text('Vazgeç'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoAlertDialog), findsNothing);
   });
 
   testWidgets('ad soyad kaydedilemezse pencerede hata gösterilir', (tester) async {
     final auth = FakeAuthController(user: testUser, failWith: 'İnternet bağlantısı yok.');
     await open(tester, auth: auth);
 
-    await _tapVisible(tester, find.text('Ad soyad'));
-    await tester.enterText(find.byType(TextFormField), 'Ayşe Kaya');
+    await _tapVisible(tester, find.text('Ad soyad').first);
+    await tester.enterText(find.byType(CupertinoTextField), 'Ayşe Kaya');
     await tester.tap(find.text('Kaydet'));
     await tester.pumpAndSettle();
 
     expect(find.text('İnternet bağlantısı yok.'), findsOneWidget);
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(CupertinoAlertDialog), findsOneWidget);
   });
 
   testWidgets('çıkış onay penceresinden sonra yapılır', (tester) async {
     final auth = FakeAuthController(user: testUser);
     await open(tester, auth: auth);
 
-    await _tapVisible(tester, find.byIcon(Icons.logout_rounded));
+    await _tapVisible(tester, find.text('Çıkış yap'));
     expect(find.text('Çıkış yapılsın mı?'), findsOneWidget);
     await tester.tap(find.text('Vazgeç'));
     await tester.pumpAndSettle();
     expect(auth.calls, isEmpty);
 
-    await _tapVisible(tester, find.byIcon(Icons.logout_rounded));
-    await tester.tap(find.widgetWithText(TextButton, 'Çıkış yap'));
+    await _tapVisible(tester, find.text('Çıkış yap'));
+    await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Çıkış yap'));
     await tester.pumpAndSettle();
     expect(auth.calls, ['signOut']);
   });
@@ -103,15 +138,22 @@ void main() {
     expect(find.text('GitHub bağlantısı kopyalandı'), findsOneWidget);
   });
 
-  testWidgets('küçük ekranda ve büyük yazıda taşma olmaz', (tester) async {
-    final h = TestHarness(auth: FakeAuthController(user: testUser));
-    await h.pump(tester,
-        location: '/settings',
-        screens: {'/settings': () => const SettingsScreen()},
-        size: const Size(320, 568),
-        textScale: 1.4);
-    await tester.scrollUntilVisible(find.byIcon(Icons.logout_rounded), 200,
-        scrollable: find.byType(Scrollable).first);
-    await tester.pumpAndSettle();
-  });
+  for (final dark in [false, true]) {
+    testWidgets('küçük ekranda ve büyük yazıda taşma olmaz (${dark ? 'koyu' : 'açık'})', (tester) async {
+      final h = TestHarness(auth: FakeAuthController(user: testUser));
+      await h.pump(tester,
+          location: '/settings',
+          screens: {'/settings': () => const SettingsScreen()},
+          size: const Size(320, 568),
+          textScale: 1.4,
+          theme: dark ? AppTheme.dark() : AppTheme.light());
+      await _tapVisible(tester, find.text('Ad soyad').first);
+      expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+      await tester.tap(find.text('Vazgeç'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Çıkış yap'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Çıkış yap'), findsOneWidget);
+    });
+  }
 }

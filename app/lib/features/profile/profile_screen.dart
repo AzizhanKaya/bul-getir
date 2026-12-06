@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/user_avatar.dart';
+import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/grouped.dart';
+import '../../core/widgets/ios_page.dart';
 import '../../data/models/app_user.dart';
 import '../../data/models/item.dart';
 import '../../data/repositories/auth_controller.dart';
@@ -81,224 +83,107 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final user = context.select<AuthController, AppUser?>((a) => a.user);
     final stats = ProfileStats.from(_mine, _favorites);
+    String? count(int n) => n > 0 ? '$n' : null;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.xl),
-        children: [
-          _ProfileHeader(user: user, stats: stats),
-          if (_pending > 0) ...[
-            const SizedBox(height: Gap.md),
-            _PendingHint(count: _pending),
-          ],
-          const GroupHeader('İlanlar'),
-          ProfileGroup(children: [
-            ProfileTile(
-              icon: Icons.inventory_2_outlined,
-              title: 'İlanlarım',
-              trailing: CountLabel(_mine.length),
-              onTap: () => context.push('/my-items'),
-            ),
-            ProfileTile(
-              icon: Icons.favorite_border_rounded,
-              title: 'Favoriler',
-              trailing: CountLabel(_favorites.length),
-              onTap: () => context.push('/favorites'),
-            ),
-            ProfileTile(
-              icon: Icons.edit_note_rounded,
-              title: 'Taslaklar',
-              trailing: CountLabel(_drafts),
-              onTap: () => context.push('/drafts'),
-            ),
-          ]),
-          const GroupHeader('İletişim'),
-          ProfileGroup(children: [
-            ProfileTile(
-              icon: Icons.forum_outlined,
+    return LargeTitlePage(
+      title: 'Profil',
+      grouped: true,
+      slivers: [
+        SliverList.list(children: [
+          ProfileCard(
+            user: user,
+            open: stats.open,
+            resolved: stats.resolved,
+            favorites: stats.favorites,
+            onAccount: () => context.push('/settings'),
+            onItems: () => context.push('/my-items'),
+            onFavorites: () => context.push('/favorites'),
+          ),
+          _Section(
+            footer: _pending > 0
+                ? '$_pending değişiklik gönderilmeyi bekliyor. İnternet bağlantısı gelince otomatik olarak gönderilecek.'
+                : null,
+            children: [
+              GroupedTile(
+                leading: TileIcon.icon(AppIcons.list, color: const Color(0xFF007AFF)),
+                title: 'İlanlarım',
+                value: count(_mine.length),
+                onTap: () => context.push('/my-items'),
+              ),
+              GroupedTile(
+                leading: TileIcon.icon(AppIcons.favoriteFill, color: const Color(0xFFFF2D55)),
+                title: 'Favoriler',
+                value: count(_favorites.length),
+                onTap: () => context.push('/favorites'),
+              ),
+              GroupedTile(
+                leading: TileIcon.icon(AppIcons.draftsFill, color: const Color(0xFF8E8E93)),
+                title: 'Taslaklar',
+                value: count(_drafts),
+                onTap: () => context.push('/drafts'),
+              ),
+            ],
+          ),
+          _Section(children: [
+            GroupedTile(
+              leading: TileIcon.icon(AppIcons.chatFill, color: const Color(0xFF34C759)),
               title: 'Mesajlar',
-              trailing: CountLabel(_unreadMessages, highlight: true),
+              badge: _unreadMessages,
               onTap: () => context.push('/chats'),
             ),
-            ProfileTile(
-              icon: Icons.notifications_none_rounded,
+            GroupedTile(
+              leading: TileIcon.icon(AppIcons.bellFill, color: const Color(0xFFFF3B30)),
               title: 'Bildirimler',
-              trailing: CountLabel(_unreadNotifications, highlight: true),
+              badge: _unreadNotifications,
               onTap: () => context.push('/notifications'),
             ),
           ]),
-          const GroupHeader('QR etiket'),
-          ProfileGroup(children: [
-            ProfileTile(
-              icon: Icons.qr_code_2_rounded,
-              title: 'QR etiketlerim',
-              subtitle: 'Eşyana yapıştır, bulan sana ulaşsın',
-              onTap: () => context.push('/tags'),
-            ),
-            ProfileTile(
-              icon: Icons.qr_code_scanner_rounded,
-              title: 'QR okut',
-              subtitle: 'Bulduğun eşyadaki etiketi tara',
-              onTap: () => context.push('/scan'),
-            ),
-          ]),
-          const GroupHeader('Uygulama'),
-          ProfileGroup(children: [
-            ProfileTile(
-              icon: Icons.settings_outlined,
+          _Section(
+            footer: 'Eşyanıza yapıştırdığınız QR etiket, bulan kişiyi doğrudan size ulaştırır.',
+            children: [
+              GroupedTile(
+                leading: TileIcon.icon(AppIcons.qr, color: const Color(0xFF30B0C7)),
+                title: 'QR etiketlerim',
+                onTap: () => context.push('/tags'),
+              ),
+              GroupedTile(
+                leading: TileIcon.icon(AppIcons.qrScan, color: const Color(0xFFFF9500)),
+                title: 'QR okut',
+                onTap: () => context.push('/scan'),
+              ),
+            ],
+          ),
+          _Section(children: [
+            GroupedTile(
+              leading: TileIcon.icon(AppIcons.settingsFill, color: const Color(0xFF8E8E93)),
               title: 'Ayarlar',
-              subtitle: 'Görünüm, bildirimler ve hesap',
               onTap: () => context.push('/settings'),
             ),
           ]),
-        ],
-      ),
+          const SizedBox(height: Gap.xl),
+        ]),
+      ],
     );
   }
 }
 
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.user, required this.stats});
+/// Başlıksız gruplu bölüm. Alt açıklaması varsa açıklama gruba yakın durur,
+/// sonraki bölümle arası açılır.
+class _Section extends StatelessWidget {
+  const _Section({required this.children, this.footer});
 
-  final AppUser? user;
-  final ProfileStats stats;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final name = user?.name ?? '';
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(Gap.lg),
-            child: Row(
-              children: [
-                UserAvatar(name: name.isEmpty ? (user?.email ?? '?') : name, size: 60),
-                const SizedBox(width: Gap.lg),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name.isEmpty ? 'Adsız kullanıcı' : name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        user?.email ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Stat(value: stats.open, label: 'Açık ilanlarım', onTap: () => context.push('/my-items')),
-                const VerticalDivider(width: 1),
-                _Stat(
-                  value: stats.resolved,
-                  label: 'Teslim edilen',
-                  color: stats.resolved > 0 ? AppColors.resolved : null,
-                  onTap: () => context.push('/my-items'),
-                ),
-                const VerticalDivider(width: 1),
-                _Stat(value: stats.favorites, label: 'Favoriler', onTap: () => context.push('/favorites')),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label, this.onTap, this.color});
-
-  final int value;
-  final String label;
-  final VoidCallback? onTap;
-  final Color? color;
+  final List<Widget> children;
+  final String? footer;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Semantics(
-        button: true,
-        label: '$label: $value',
-        excludeSemantics: true,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Gap.md, horizontal: Gap.xs),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '$value',
-                  style: theme.textTheme.headlineSmall?.copyWith(color: color),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PendingHint extends StatelessWidget {
-  const _PendingHint({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(Gap.md),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(Gap.radius),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.cloud_upload_outlined, color: scheme.onSurfaceVariant),
-          const SizedBox(width: Gap.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('$count değişiklik gönderilmeyi bekliyor', style: theme.textTheme.titleSmall),
-                const SizedBox(height: 2),
-                Text('İnternet gelince otomatik gönderilecek.', style: theme.textTheme.bodySmall),
-              ],
-            ),
-          ),
-        ],
+    if (footer == null) return GroupedSection(children: children);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.md),
+      child: GroupedSection(
+        margin: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, 6),
+        footer: footer,
+        children: children,
       ),
     );
   }
