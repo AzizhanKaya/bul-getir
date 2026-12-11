@@ -1,10 +1,11 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:latlong2/latlong.dart';
 
 /// Uygulama genelindeki sabit ayarlar.
 ///
 /// Derleme zamanı bayrakları `--dart-define` ile verilir:
 /// * `USE_EMULATOR=true`  → Firebase Emulator Suite'e bağlanır (yerel test).
-/// * `EMULATOR_HOST=...`  → Emülatör adresi (varsayılan `localhost`).
+/// * `EMULATOR_HOST=...`  → Emülatör adresi (varsayılan iOS'ta 127.0.0.1, Android'de 10.0.2.2).
 /// * `USE_STORAGE=true`   → Fotoğrafları Cloud Storage'a yükler. Varsayılan
 ///   olarak yalnızca emülatörde açıktır; ücretsiz Spark planında Storage
 ///   kovası açılamadığı için gerçek projede fotoğraflar sıkıştırılıp
@@ -17,8 +18,15 @@ class AppConfig {
 
   static const bool useEmulator =
       bool.fromEnvironment('USE_EMULATOR', defaultValue: false);
-  static const String emulatorHost =
-      String.fromEnvironment('EMULATOR_HOST', defaultValue: 'localhost');
+  static const String _emulatorHostOverride = String.fromEnvironment('EMULATOR_HOST');
+
+  /// Emülatör adresi. `localhost` bazı sistemlerde IPv6'ya (::1) çözülüp
+  /// yalnızca 127.0.0.1'i dinleyen Firestore emülatörüne ulaşamadığı için açık
+  /// IPv4 kullanılır; Android emülatöründe bilgisayar 10.0.2.2'dir.
+  static String get emulatorHost {
+    if (_emulatorHostOverride.isNotEmpty) return _emulatorHostOverride;
+    return defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : '127.0.0.1';
+  }
   static const bool useCloudStorage =
       bool.fromEnvironment('USE_STORAGE', defaultValue: useEmulator);
 

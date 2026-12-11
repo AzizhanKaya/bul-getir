@@ -12,6 +12,7 @@ import 'package:bul_getir/main.dart' as app;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoNavigationBarBackButton, CupertinoSearchTextField;
 import 'package:material_ui/material_ui.dart';
 
 /// [finder] görünene kadar kare kare ilerler (sürekli animasyonlar
@@ -46,8 +47,14 @@ void main() {
       await pumpFor(tester, const Duration(seconds: 1));
     }
 
-    // 2) Giriş (oturum yoksa)
+    // 2) Giriş (oturum yoksa): giriş ekranı ya da liste gelene kadar bekle.
     final emailField = find.widgetWithText(TextField, 'Okul e-postası');
+    final end0 = DateTime.now().add(const Duration(seconds: 10));
+    while (DateTime.now().isBefore(end0) &&
+        emailField.evaluate().isEmpty &&
+        find.byType(CupertinoSearchTextField).evaluate().isEmpty) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     if (emailField.evaluate().isNotEmpty) {
       await tester.enterText(emailField, 'ayse@ogr.iuc.edu.tr');
       await tester.enterText(find.widgetWithText(TextField, 'Şifre'), 'bulgetir123');
@@ -59,7 +66,7 @@ void main() {
     expect(find.text('Şemsiye'), findsOneWidget);
 
     // 4) Türkçe karakter bağımsız arama: "kulak" yalnızca Kulaklık'ı bulur
-    await tester.enterText(find.widgetWithText(TextField, 'Kayıp ilanlarda ara'), 'kulak');
+    await tester.enterText(find.byType(CupertinoSearchTextField).first, 'kulak');
     await pumpFor(tester, const Duration(milliseconds: 800));
     expect(find.text('Kulaklık'), findsOneWidget);
     expect(find.text('Şemsiye'), findsNothing);
@@ -69,7 +76,11 @@ void main() {
     await pumpUntil(tester, find.text('Kütüphane 2. kat'));
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -900));
     await pumpUntil(tester, find.text('Beyaz kulaklık kutusu'));
-    await tester.tap(find.byTooltip('Geri').first);
+    if (find.byType(CupertinoNavigationBarBackButton).evaluate().isNotEmpty) {
+      await tester.pageBack();
+    } else {
+      await tester.tap(find.byTooltip('Geri').first);
+    }
     await pumpFor(tester, const Duration(seconds: 1));
 
     // 6) Bulundu sekmesi
@@ -78,9 +89,10 @@ void main() {
 
     // 7) Yeni Bulundu ilanı yayınla
     final title = 'Test matarası ${DateTime.now().millisecondsSinceEpoch % 100000}';
-    await tester.tap(find.byTooltip('Bulunan eşya ilanı ver'));
-    await pumpUntil(tester, find.widgetWithText(TextField, 'Başlık'));
-    await tester.enterText(find.widgetWithText(TextField, 'Başlık'), title);
+    await tester.tap(find.byTooltip('Bulunan eşya ilanı verin'));
+    final titleField = find.descendant(of: find.byType(ItemFormScreen), matching: find.byType(TextFormField)).first;
+    await pumpUntil(tester, titleField);
+    await tester.enterText(titleField, title);
     // Kategori ızgarası alt eylem çubuğunun altında kalmasın diye ortaya kaydırılır.
     final other = find.descendant(of: find.byType(ItemFormScreen), matching: find.text('Diğer'));
     await tester.ensureVisible(other);
@@ -89,7 +101,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(other);
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Yayınla'));
+    await tester.tap(find.text('İlanı yayınlayın'));
     await pumpUntil(tester, find.text('İlan yayınlandı'));
     expect(find.text(title), findsWidgets);
 

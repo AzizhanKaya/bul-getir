@@ -58,7 +58,11 @@ class FirestoreSyncService implements SyncService {
     required PhotoService photos,
     required LocalPhotoStore localPhotos,
     this.timeouts = const SyncTimeouts(),
+    // İlk denemeler kısa: açılışta Firestore istemcisi bağlantıyı birkaç
+    // saniye içinde kurar; ilk çekme o arada başarısız olabilir.
     this.retryDelays = const [
+      Duration(seconds: 2),
+      Duration(seconds: 5),
       Duration(seconds: 15),
       Duration(seconds: 30),
       Duration(minutes: 1),
