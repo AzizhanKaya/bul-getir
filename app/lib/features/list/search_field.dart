@@ -1,17 +1,16 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSearchTextField;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
-import 'filter_bar.dart';
 import '../../core/widgets/app_icons.dart';
-import '../../core/widgets/glyph_icon.dart';
 
-/// Yuvarlatılmış arama kutusu.
+/// iOS arama alanı.
 ///
 /// * Yazarken [debounce] kadar ara verilince [onChanged] çağrılır; klavyeden
 ///   "Ara" ile gönderince hemen çağrılır ve arama [onSave] ile geçmişe yazılır.
-/// * Odaktayken ve kutu boşken son aramalar hap olarak gösterilir.
+/// * Odaktayken ve alan boşken son aramalar liste olarak gösterilir.
 class ItemSearchField extends StatefulWidget {
   const ItemSearchField({
     super.key,
@@ -21,7 +20,7 @@ class ItemSearchField extends StatefulWidget {
     required this.onSave,
     required this.onClearRecent,
     this.focusNode,
-    this.hintText = 'Ara',
+    this.placeholder = 'Arayın',
     this.debounce = const Duration(milliseconds: 300),
   });
 
@@ -33,11 +32,14 @@ class ItemSearchField extends StatefulWidget {
   final ValueChanged<String> onSave;
   final VoidCallback onClearRecent;
   final FocusNode? focusNode;
-  final String hintText;
+  final String placeholder;
   final Duration debounce;
 
   /// Geçmişe yazılacak en kısa arama.
   static const int minSavedLength = 2;
+
+  /// Gösterilen en fazla son arama.
+  static const int maxRecent = 5;
 
   @override
   State<ItemSearchField> createState() => _ItemSearchFieldState();
@@ -119,7 +121,7 @@ class _ItemSearchFieldState extends State<ItemSearchField> {
     _focus.unfocus();
   }
 
-  /// Temizleyince yeni arama yazılacağı varsayılır: kutu odağa alınır ve
+  /// Temizleyince yeni arama yazılacağı varsayılır: alan odakta kalır ve
   /// son aramalar görünür.
   void _clear() {
     widget.controller.clear();
@@ -129,42 +131,24 @@ class _ItemSearchFieldState extends State<ItemSearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final radius = BorderRadius.circular(Gap.radius);
-    OutlineInputBorder border(Color c, [double w = 1]) =>
-        OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: c, width: w));
-
+    final p = AppPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        TextField(
+        CupertinoSearchTextField(
           controller: widget.controller,
           focusNode: _focus,
+          placeholder: widget.placeholder,
           onChanged: _schedule,
           onSubmitted: _submit,
-          textInputAction: TextInputAction.search,
+          onSuffixTap: _clear,
           autocorrect: false,
-          style: theme.textTheme.bodyLarge,
-          decoration: InputDecoration(
-            hintText: widget.hintText,
-            filled: true,
-            fillColor: scheme.surface,
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(vertical: 14),
-            prefixIcon: Icon(Icons.search_rounded, color: scheme.onSurfaceVariant),
-            suffixIcon: _empty
-                ? null
-                : IconButton(
-                    tooltip: 'Aramayı temizle',
-                    onPressed: _clear,
-                    icon: Icon(Icons.close_rounded, color: scheme.onSurfaceVariant),
-                  ),
-            border: border(scheme.outlineVariant),
-            enabledBorder: border(scheme.outlineVariant),
-            focusedBorder: border(scheme.primary, 1.6),
-          ),
+          style: AppText.body.copyWith(color: p.label),
+          placeholderStyle: AppText.body.copyWith(color: p.placeholder),
+          backgroundColor: p.tertiaryFill,
+          itemColor: p.secondaryLabel,
+          borderRadius: BorderRadius.circular(Gap.radius),
         ),
         StreamBuilder<List<String>>(
           stream: widget.recentSearches,
@@ -172,11 +156,15 @@ class _ItemSearchFieldState extends State<ItemSearchField> {
             final recent = snap.data ?? const <String>[];
             final show = _focused && _empty && recent.isNotEmpty;
             return AnimatedSize(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
               alignment: Alignment.topCenter,
               child: show
-                  ? _RecentSearches(recent: recent, onUse: _useRecent, onClear: widget.onClearRecent)
+                  ? _RecentSearches(
+                      recent: recent.take(ItemSearchField.maxRecent).toList(),
+                      onUse: _useRecent,
+                      onClear: widget.onClearRecent,
+                    )
                   : const SizedBox(width: double.infinity),
             );
           },
@@ -186,6 +174,7 @@ class _ItemSearchFieldState extends State<ItemSearchField> {
   }
 }
 
+/// iOS "Son Aramalar" listesi: başlık, sağda "Temizleyin", altında satırlar.
 class _RecentSearches extends StatelessWidget {
   const _RecentSearches({required this.recent, required this.onUse, required this.onClear});
 
@@ -195,41 +184,81 @@ class _RecentSearches extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: Gap.sm),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Son aramalar',
-                  style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                child: Semantics(
+                  header: true,
+                  child: Text('Son aramalar', style: AppText.headline.copyWith(color: p.label)),
                 ),
               ),
               TextButton(
                 onPressed: onClear,
-                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-                child: const Text('Temizle'),
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: Gap.sm)),
+                child: const Text('Temizleyin'),
               ),
             ],
           ),
-          Wrap(
-            spacing: Gap.sm,
-            runSpacing: 2,
+          for (var i = 0; i < recent.length; i++)
+            _RecentRow(
+              key: ValueKey('recent-${recent[i]}'),
+              query: recent[i],
+              separator: i < recent.length - 1,
+              onTap: () => onUse(recent[i]),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecentRow extends StatelessWidget {
+  const _RecentRow({super.key, required this.query, required this.separator, required this.onTap});
+
+  final String query;
+  final bool separator;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return Semantics(
+      button: true,
+      label: 'Son arama: $query',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Gap.minTap),
+          child: Row(
             children: [
-              for (final q in recent.take(8))
-                FilterPill(
-                  key: ValueKey('recent-$q'),
-                  label: q,
-                  icon: const AppGlyph.icon(AppIcons.time),
-                  onTap: () => onUse(q),
+              Icon(AppIcons.time, size: 18, color: p.secondaryLabel),
+              const SizedBox(width: Gap.md),
+              Expanded(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: separator ? Border(bottom: BorderSide(color: p.separator, width: 0.5)) : null,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    child: Text(
+                      query,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.body.copyWith(color: p.tint),
+                    ),
+                  ),
                 ),
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

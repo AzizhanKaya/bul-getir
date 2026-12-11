@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -5,6 +6,7 @@ import 'package:bul_getir/core/theme/app_theme.dart';
 import 'package:bul_getir/data/local/app_database.dart';
 import 'package:bul_getir/data/local/item_dao.dart';
 import 'package:bul_getir/data/local/local_photo_store.dart';
+import 'package:bul_getir/data/models/app_notification.dart';
 import 'package:bul_getir/data/models/item.dart';
 import 'package:bul_getir/data/remote/photo_service.dart';
 import 'package:bul_getir/data/repositories/auth_controller.dart';
@@ -26,6 +28,7 @@ class ListHarness {
   final LocalPhotoStore photos;
   final Directory _tmp;
   final sync = LocalOnlySyncService();
+  final notifications = FakeNotifications();
 
   static Future<ListHarness> create(WidgetTester tester) async {
     late ListHarness h;
@@ -53,7 +56,11 @@ class ListHarness {
     Widget screen, {
     ThemeMode mode = ThemeMode.light,
     Size size = const Size(360, 740),
+    ThemeData Function(ThemeData)? themeTransform,
+    Widget Function(Widget)? wrap,
   }) async {
+    final t = themeTransform ?? (ThemeData d) => d;
+    final w = wrap ?? (Widget c) => c;
     tester.view.physicalSize = size * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -65,29 +72,34 @@ class ListHarness {
         GoRoute(path: '/items/:id', builder: (_, s) => Text('detay ${s.pathParameters['id']}')),
         GoRoute(path: '/map', builder: (_, s) => Text('harita ${s.uri.queryParameters['type']}')),
         GoRoute(path: '/notifications', builder: (_, _) => const Text('bildirimler')),
+        GoRoute(
+          path: '/match',
+          builder: (_, s) => Text('eşleşme ${s.uri.queryParameters['mine']}-${s.uri.queryParameters['theirs']}'),
+        ),
       ],
     );
     await tester.pumpWidget(MultiProvider(
       providers: [
         Provider<ItemRepository>.value(value: repo),
-        Provider<NotificationRepository>.value(value: _FakeNotifications()),
+        Provider<NotificationRepository>.value(value: notifications),
         Provider<SyncService>.value(value: sync),
         Provider<LocalPhotoStore>.value(value: photos),
         Provider<PhotoService>.value(value: _FakePhotos()),
       ],
-      child: MaterialApp.router(
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
+      child: w(MaterialApp.router(
+        theme: t(AppTheme.light()),
+        darkTheme: t(AppTheme.dark()),
         themeMode: mode,
         routerConfig: router,
-      ),
+        debugShowCheckedModeBanner: false,
+      )),
     ));
     await settle(tester);
   }
 
   /// SQLite (ffi) gerçek zamanlı çalıştığı için akışların yayınlamasını bekler.
   static Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 10; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
       await tester.pump();
     }
@@ -113,6 +125,7 @@ Item testItem(
   DateTime? created,
   double? lat,
   double? lng,
+  String owner = 'u1',
 }) {
   final d = date ?? DateTime.now();
   return Item(
@@ -125,7 +138,7 @@ Item testItem(
     lat: lat,
     lng: lng,
     status: status,
-    ownerId: 'u1',
+    ownerId: owner,
     createdAt: created ?? d,
     updatedAt: d,
     syncStatus: SyncStatus.synced,
@@ -140,9 +153,32 @@ class _FakeAuth implements AuthController {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakeNotifications implements NotificationRepository {
+/// Bellek içi bildirim deposu: okunmamış sayısı ve eşleşme bildirimleri.
+class FakeNotifications implements NotificationRepository {
+  final List<AppNotification> items = [];
+  final _controller = StreamController<List<AppNotification>>.broadcast();
+  int unread = 3;
+
+  void add(AppNotification n) {
+    items.add(n);
+    _controller.add(List.of(items));
+  }
+
   @override
-  Stream<int> watchUnreadCount({bool excludeMessages = false}) => Stream.value(3);
+  Stream<int> watchUnreadCount({bool excludeMessages = false}) => Stream.value(unread);
+
+  @override
+  Stream<List<AppNotification>> watchAll() async* {
+    yield List.of(items);
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<void> markRead(String id) async {
+    final i = items.indexWhere((n) => n.id == id);
+    if (i >= 0) items[i] = items[i].copyWith(isRead: true);
+    _controller.add(List.of(items));
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

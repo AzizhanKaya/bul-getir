@@ -1,5 +1,10 @@
+import 'package:bul_getir/core/widgets/app_icons.dart';
+import 'package:bul_getir/core/widgets/item_card.dart';
+import 'package:bul_getir/data/models/app_notification.dart';
 import 'package:bul_getir/data/models/item.dart';
+import 'package:bul_getir/features/list/filter_bar.dart';
 import 'package:bul_getir/features/list/item_list_screen.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSearchTextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,11 +22,11 @@ void main() {
     final h = await ListHarness.create(tester);
     await h.pump(tester, const ItemListScreen(type: ItemType.lost));
 
-    expect(find.text('Kayıp'), findsOneWidget);
+    expect(find.text('Kayıp'), findsWidgets, reason: 'büyük ve satır içi başlık');
     expect(find.text('Henüz kayıp ilanı yok'), findsOneWidget);
     expect(find.text('Açık ilan yok'), findsOneWidget);
 
-    await tester.tap(find.text('İlan ver'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Kayıp ilanı verin'));
     await tester.pumpAndSettle();
     expect(find.text('yeni lost'), findsOneWidget);
     await h.dispose(tester);
@@ -55,10 +60,10 @@ void main() {
     await h.seed(tester, [testItem('1', title: 'Öğrenci kartı', type: ItemType.found, category: 'card')]);
     await h.pump(tester, const ItemListScreen(type: ItemType.found), mode: ThemeMode.dark);
 
-    expect(find.text('Bulundu'), findsOneWidget);
+    expect(find.text('Bulundu'), findsWidgets);
     expect(find.text('Öğrenci kartı'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Haritada gör'));
+    await tester.tap(find.byTooltip('Haritada gösterin'));
     await tester.pumpAndSettle();
     expect(find.text('harita found'), findsOneWidget);
     await h.dispose(tester);
@@ -73,7 +78,7 @@ void main() {
       ]);
       await h.pump(tester, const ItemListScreen(type: ItemType.lost));
 
-      await tester.enterText(find.byType(TextField), 'semsiye');
+      await tester.enterText(find.byType(CupertinoSearchTextField), 'semsiye');
       await tester.pump(const Duration(milliseconds: 250));
       await ListHarness.settle(tester);
       expect(find.text('Kulaklık'), findsOneWidget, reason: 'bekleme süresi dolmadı');
@@ -101,7 +106,7 @@ void main() {
       await h.pump(tester, const ItemListScreen(type: ItemType.lost));
       expect(find.text('Son aramalar'), findsNothing);
 
-      await tester.tap(find.byType(TextField));
+      await tester.tap(find.byType(CupertinoSearchTextField));
       await ListHarness.settle(tester);
       await tester.pumpAndSettle();
       expect(find.text('Son aramalar'), findsOneWidget);
@@ -113,13 +118,13 @@ void main() {
       expect(find.text('Anahtar'), findsOneWidget);
       expect(find.text('Son aramalar'), findsNothing);
 
-      await tester.tap(find.byTooltip('Aramayı temizle'));
+      await tester.tap(find.byIcon(AppIcons.closeCircle));
       await ListHarness.settle(tester);
       await tester.pumpAndSettle();
       expect(find.text('Kulaklık'), findsOneWidget);
       expect(find.text('Son aramalar'), findsOneWidget, reason: 'kutu boş ve odakta');
 
-      await tester.tap(find.text('Temizle'));
+      await tester.tap(find.text('Temizleyin'));
       await ListHarness.settle(tester);
       await tester.pumpAndSettle();
       expect(find.text('Son aramalar'), findsNothing);
@@ -148,14 +153,15 @@ void main() {
       expect(find.text('Şemsiye'), findsOneWidget);
       expect(find.textContaining('sonuç'), findsNothing);
 
-      await tester.ensureVisible(find.byKey(const ValueKey('cat-wallet')));
+      await tester.dragUntilVisible(
+          find.byKey(const ValueKey('cat-wallet')), find.byType(CategoryFilterBar), const Offset(-120, 0));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('cat-wallet')));
       await ListHarness.settle(tester);
       expect(find.text('Sonuç bulunamadı'), findsOneWidget);
       expect(find.text('Henüz kayıp ilanı yok'), findsNothing);
 
-      await tester.tap(find.text('Filtreleri temizle'));
+      await tester.tap(find.text('Filtreleri temizleyin'));
       await ListHarness.settle(tester);
       expect(find.text('Kulaklık'), findsOneWidget);
       expect(find.text('Şemsiye'), findsOneWidget);
@@ -183,7 +189,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('date-last7d')));
       await tester.tap(find.byKey(const ValueKey('status-all')));
       await tester.pump();
-      await tester.tap(find.text('Uygula'));
+      await tester.tap(find.text('Uygulayın'));
       await tester.pumpAndSettle();
       await ListHarness.settle(tester);
 
@@ -193,12 +199,12 @@ void main() {
       expect(find.text('Anahtar'), findsNothing, reason: '20 gün önce');
       expect(find.bySemanticsLabel('Filtre, 2 etkin'), findsOneWidget);
 
-      // Sayfadaki "Filtreleri temizle" yalnızca taslağı sıfırlar; "Uygula" ile geçer.
+      // Sayfadaki "Filtreleri temizleyin" yalnızca taslağı sıfırlar; "Uygulayın" ile geçer.
       await tester.tap(find.text('Filtre'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Filtreleri temizle').last);
+      await tester.tap(find.text('Filtreleri temizleyin').last);
       await tester.pump();
-      await tester.tap(find.text('Uygula'));
+      await tester.tap(find.text('Uygulayın'));
       await tester.pumpAndSettle();
       await ListHarness.settle(tester);
       expect(find.text('Anahtar'), findsOneWidget);
@@ -213,10 +219,69 @@ void main() {
           size: const Size(320, 640));
       await tester.tap(find.text('Filtre'));
       await tester.pumpAndSettle();
-      expect(find.text('Sıralama'), findsOneWidget);
+      expect(find.text('SIRALAMA'), findsOneWidget);
       expect(find.text('Olay tarihi'), findsOneWidget);
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
+      await h.dispose(tester);
+    });
+  });
+
+  group('eşleşme bandı', () {
+    AppNotification match(String id, {String mine = 'm', String theirs = 't'}) => AppNotification(
+          id: id,
+          kind: NotificationKind.match,
+          title: 'Eşleşme bulundu',
+          body: '',
+          createdAt: DateTime.now(),
+          itemId: mine,
+          relatedItemId: theirs,
+        );
+
+    testWidgets('okunmamış eşleşme bandı her iki sekmede; dokununca eşleşme açılır', (tester) async {
+      final h = await ListHarness.create(tester);
+      await h.seed(tester, [
+        testItem('m', title: 'Siyah cüzdan', category: 'wallet'),
+        testItem('t', title: 'Siyah cüzdan bulundu', category: 'wallet', type: ItemType.found, owner: 'u2'),
+      ]);
+      h.notifications.items.add(match('n1'));
+      await h.pump(tester, const ItemListScreen(type: ItemType.found));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Size bir eşleşme var'), findsOneWidget);
+      expect(find.textContaining('%'), findsOneWidget);
+      final row = tester.widget<ItemCard>(find.byWidgetPredicate((w) => w is ItemCard && w.item.id == 't'));
+      expect(row.highlight, isTrue, reason: 'yeni eşleşen ilan vurgulanır');
+
+      await tester.tap(find.text('Size bir eşleşme var'));
+      await tester.pumpAndSettle();
+      expect(find.text('eşleşme m-t'), findsOneWidget);
+      expect(h.notifications.items.single.isRead, isTrue);
+      await h.dispose(tester);
+    });
+
+    testWidgets('birden fazla eşleşmede sayı gösterilir, okunmuşlar sayılmaz', (tester) async {
+      final h = await ListHarness.create(tester);
+      await h.seed(tester, [
+        testItem('m', title: 'Siyah cüzdan', category: 'wallet'),
+        testItem('t', title: 'Siyah cüzdan bulundu', category: 'wallet', type: ItemType.found, owner: 'u2'),
+        testItem('t2', title: 'Cüzdan', category: 'wallet', type: ItemType.found, owner: 'u3'),
+      ]);
+      h.notifications.items
+        ..add(match('n1'))
+        ..add(match('n2', theirs: 't2'))
+        ..add(match('n3', theirs: 't2').copyWith(isRead: true));
+      await h.pump(tester, const ItemListScreen(type: ItemType.lost));
+      await tester.pumpAndSettle();
+      expect(find.text('Size 2 eşleşme var'), findsOneWidget);
+      await h.dispose(tester);
+    });
+
+    testWidgets('eşleşme yoksa bant görünmez', (tester) async {
+      final h = await ListHarness.create(tester);
+      await h.seed(tester, [testItem('m')]);
+      await h.pump(tester, const ItemListScreen(type: ItemType.lost));
+      expect(find.textContaining('eşleşme var'), findsNothing);
       await h.dispose(tester);
     });
   });
