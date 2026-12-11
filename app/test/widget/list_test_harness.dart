@@ -56,11 +56,7 @@ class ListHarness {
     Widget screen, {
     ThemeMode mode = ThemeMode.light,
     Size size = const Size(360, 740),
-    ThemeData Function(ThemeData)? themeTransform,
-    Widget Function(Widget)? wrap,
   }) async {
-    final t = themeTransform ?? (ThemeData d) => d;
-    final w = wrap ?? (Widget c) => c;
     tester.view.physicalSize = size * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -86,13 +82,12 @@ class ListHarness {
         Provider<LocalPhotoStore>.value(value: photos),
         Provider<PhotoService>.value(value: _FakePhotos()),
       ],
-      child: w(MaterialApp.router(
-        theme: t(AppTheme.light()),
-        darkTheme: t(AppTheme.dark()),
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
         themeMode: mode,
         routerConfig: router,
-        debugShowCheckedModeBanner: false,
-      )),
+      ),
     ));
     await settle(tester);
   }

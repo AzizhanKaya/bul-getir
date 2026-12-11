@@ -156,7 +156,7 @@ class _ItemSearchFieldState extends State<ItemSearchField> {
             final recent = snap.data ?? const <String>[];
             final show = _focused && _empty && recent.isNotEmpty;
             return AnimatedSize(
-              duration: const Duration(milliseconds: 200),
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 200),
               curve: Curves.easeOut,
               alignment: Alignment.topCenter,
               child: show

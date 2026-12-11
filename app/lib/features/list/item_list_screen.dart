@@ -210,7 +210,9 @@ class _ItemListScreenState extends State<ItemListScreen> {
               const SliverToBoxAdapter(child: OfflineBanner()),
               SliverToBoxAdapter(
                 child: AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
                   curve: Curves.easeOut,
                   alignment: Alignment.topCenter,
                   child: matches.latest == null
