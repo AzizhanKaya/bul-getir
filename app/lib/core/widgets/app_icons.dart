@@ -64,6 +64,8 @@ class AppIcons {
   static const IconData pending = CupertinoIcons.cloud_upload;
   static const IconData offline = CupertinoIcons.wifi_slash;
   static const IconData list = CupertinoIcons.list_bullet;
+  static const IconData keyword = CupertinoIcons.textformat_abc;
+  static const IconData error = CupertinoIcons.exclamationmark_circle_fill;
 
   // İletişim
   static const IconData chat = CupertinoIcons.chat_bubble_2;

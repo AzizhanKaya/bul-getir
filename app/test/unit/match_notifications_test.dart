@@ -65,11 +65,27 @@ void main() {
     expect(local.senderId, isNull);
   });
 
-  test('bildirim rotası karşı taraftaki ilanı açar', () {
+  test('bildirim rotası eşleşme ekranını alıcının kendi ilanıyla açar', () {
     final theirs = _item(id: 'theirs', type: ItemType.lost, owner: 'u2');
     final plan = planner.plan(item: mine, candidates: [theirs], me: 'me', now: now);
-    expect(NotificationRepository.routeFor(plan.outgoing.single.notification), '/items/mine');
-    expect(NotificationRepository.routeFor(plan.local.single), '/items/theirs');
+    // Karşı tarafa giden bildirimde alıcının ilanı `theirs`, yeni ilan `mine`dır.
+    expect(NotificationRepository.routeFor(plan.outgoing.single.notification), '/match?mine=theirs&theirs=mine');
+    expect(NotificationRepository.routeFor(plan.local.single), '/match?mine=mine&theirs=theirs');
+  });
+
+  test('kendi ilanı bilinmeyen eşleşme bildirimi benzer ilanı açar', () {
+    AppNotification n({String? itemId, String? related}) => AppNotification(
+          id: 'n',
+          kind: NotificationKind.match,
+          title: 't',
+          body: 'b',
+          createdAt: now,
+          itemId: itemId,
+          relatedItemId: related,
+        );
+    expect(NotificationRepository.routeFor(n(related: 'x')), '/items/x');
+    expect(NotificationRepository.routeFor(n(itemId: 'm')), '/notifications');
+    expect(NotificationRepository.routeFor(n(itemId: 'm', related: 'x')), '/match?mine=m&theirs=x');
   });
 
   test('kendi ilanım, aynı tür, kapalı, silinmiş ve sahipsiz ilanlar elenir', () {

@@ -464,7 +464,11 @@ class NotificationRepository {
       case NotificationKind.message:
         return n.conversationId != null ? '/chats/${n.conversationId}' : '/chats';
       case NotificationKind.match:
-        return n.relatedItemId != null ? '/items/${n.relatedItemId}' : '/notifications';
+        // Eşleşme ekranı iki ilanı yan yana gösterir; kendi ilanı bilinmiyorsa
+        // yalnızca benzer ilan açılır.
+        if (n.relatedItemId == null) return '/notifications';
+        if (n.itemId == null) return '/items/${n.relatedItemId}';
+        return Uri(path: '/match', queryParameters: {'mine': n.itemId, 'theirs': n.relatedItemId}).toString();
       case NotificationKind.tagScan:
         return n.conversationId != null ? '/chats/${n.conversationId}' : '/tags';
       case NotificationKind.system:

@@ -17,6 +17,7 @@ import '../../features/items/location_pick.dart';
 import '../../features/items/location_picker_screen.dart';
 import '../../features/list/item_list_screen.dart';
 import '../../features/map/items_map_screen.dart';
+import '../../features/matching/match_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/profile/drafts_screen.dart';
 import '../../features/profile/favorites_screen.dart';
@@ -39,6 +40,7 @@ import '../../features/tags/tags_screen.dart';
 /// | `/items/:id`, `/items/:id/edit` | İlan detayı / düzenleme |
 /// | `/location-picker` | Haritadan konum seçme (`extra`: [LocationPick]) |
 /// | `/map?type=lost` | İlanlar haritası |
+/// | `/match?mine=<id>&theirs=<id>` | Eşleşme: kendi ilanınız ve benzer ilan yan yana |
 /// | `/chats`, `/chats/:id` | Mesajlar / sohbet |
 /// | `/notifications` | Bildirim merkezi |
 /// | `/my-items`, `/favorites`, `/drafts`, `/settings` | Profil alt sayfaları |
@@ -107,6 +109,13 @@ class AppRouter {
           final t = state.uri.queryParameters['type'];
           return ItemsMapScreen(type: t == null ? null : ItemType.fromValue(t));
         },
+      ),
+      GoRoute(
+        path: '/match',
+        builder: (_, state) => MatchScreen(
+          mineId: state.uri.queryParameters['mine'] ?? '',
+          theirsId: state.uri.queryParameters['theirs'] ?? '',
+        ),
       ),
       GoRoute(path: '/chats', builder: (_, _) => const ConversationsScreen()),
       GoRoute(
