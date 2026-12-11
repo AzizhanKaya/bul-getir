@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPage;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,13 +64,21 @@ class AppRouter {
     redirect: _redirect,
     routes: [
       GoRoute(path: '/', redirect: (_, _) => '/lost'),
-      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
-      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
-      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-      GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
-      GoRoute(path: '/forgot-password', builder: (_, _) => const ForgotPasswordScreen()),
+      GoRoute(path: '/splash', pageBuilder: (_, s) => _page(s, 'Bul-Getir', const SplashScreen())),
+      GoRoute(path: '/onboarding', pageBuilder: (_, s) => _page(s, 'Bul-Getir', const OnboardingScreen())),
+      GoRoute(path: '/login', pageBuilder: (_, s) => _page(s, 'Giriş', const LoginScreen())),
+      GoRoute(path: '/register', pageBuilder: (_, s) => _page(s, 'Kayıt ol', const RegisterScreen())),
+      GoRoute(
+        path: '/forgot-password',
+        pageBuilder: (_, s) => _page(s, 'Şifremi unuttum', const ForgotPasswordScreen()),
+      ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => HomeShell(navigationShell: shell),
+        // Sekmelerin üstüne açılan sayfalarda geri düğmesi etkin sekmenin adını gösterir.
+        pageBuilder: (context, state, shell) => CupertinoPage<void>(
+          key: state.pageKey,
+          title: _tabTitles[shell.currentIndex],
+          child: HomeShell(navigationShell: shell),
+        ),
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(path: '/lost', builder: (_, _) => const ItemListScreen(type: ItemType.lost)),
@@ -84,68 +93,92 @@ class AppRouter {
       ),
       GoRoute(
         path: '/items/new',
-        builder: (_, state) => ItemFormScreen(
-          type: ItemType.fromValue(state.uri.queryParameters['type']),
-          itemId: state.uri.queryParameters['draft'],
+        pageBuilder: (_, s) => _page(
+          s,
+          'Yeni ilan',
+          ItemFormScreen(
+            type: ItemType.fromValue(s.uri.queryParameters['type']),
+            itemId: s.uri.queryParameters['draft'],
+          ),
+          modal: true,
         ),
       ),
       GoRoute(
         path: '/items/:id',
-        builder: (_, state) => ItemDetailScreen(itemId: state.pathParameters['id']!),
+        pageBuilder: (_, s) => _page(s, 'İlan', ItemDetailScreen(itemId: s.pathParameters['id']!)),
         routes: [
           GoRoute(
             path: 'edit',
-            builder: (_, state) => ItemFormScreen(itemId: state.pathParameters['id']!),
+            pageBuilder: (_, s) =>
+                _page(s, 'Düzenle', ItemFormScreen(itemId: s.pathParameters['id']!), modal: true),
           ),
         ],
       ),
       GoRoute(
         path: '/location-picker',
-        builder: (_, state) => LocationPickerScreen(initial: state.extra as LocationPick?),
+        pageBuilder: (_, s) => _page(s, 'Konum', LocationPickerScreen(initial: s.extra as LocationPick?)),
       ),
       GoRoute(
         path: '/map',
-        builder: (_, state) {
-          final t = state.uri.queryParameters['type'];
-          return ItemsMapScreen(type: t == null ? null : ItemType.fromValue(t));
+        pageBuilder: (_, s) {
+          final t = s.uri.queryParameters['type'];
+          return _page(s, 'Harita', ItemsMapScreen(type: t == null ? null : ItemType.fromValue(t)));
         },
       ),
       GoRoute(
         path: '/match',
-        builder: (_, state) => MatchScreen(
-          mineId: state.uri.queryParameters['mine'] ?? '',
-          theirsId: state.uri.queryParameters['theirs'] ?? '',
+        pageBuilder: (_, s) => _page(
+          s,
+          'Eşleşme',
+          MatchScreen(
+            mineId: s.uri.queryParameters['mine'] ?? '',
+            theirsId: s.uri.queryParameters['theirs'] ?? '',
+          ),
         ),
       ),
-      GoRoute(path: '/chats', builder: (_, _) => const ConversationsScreen()),
+      GoRoute(path: '/chats', pageBuilder: (_, s) => _page(s, 'Mesajlar', const ConversationsScreen())),
       GoRoute(
         path: '/chats/:id',
-        builder: (_, state) => ChatScreen(conversationId: state.pathParameters['id']!),
+        pageBuilder: (_, s) => _page(s, 'Sohbet', ChatScreen(conversationId: s.pathParameters['id']!)),
       ),
-      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
-      GoRoute(path: '/my-items', builder: (_, _) => const MyItemsScreen()),
-      GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
-      GoRoute(path: '/drafts', builder: (_, _) => const DraftsScreen()),
-      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
-      GoRoute(path: '/tags', builder: (_, _) => const TagsScreen()),
-      GoRoute(path: '/tags/new', builder: (_, _) => const TagFormScreen()),
+      GoRoute(
+        path: '/notifications',
+        pageBuilder: (_, s) => _page(s, 'Bildirimler', const NotificationsScreen()),
+      ),
+      GoRoute(path: '/my-items', pageBuilder: (_, s) => _page(s, 'İlanlarım', const MyItemsScreen())),
+      GoRoute(path: '/favorites', pageBuilder: (_, s) => _page(s, 'Favoriler', const FavoritesScreen())),
+      GoRoute(path: '/drafts', pageBuilder: (_, s) => _page(s, 'Taslaklar', const DraftsScreen())),
+      GoRoute(path: '/settings', pageBuilder: (_, s) => _page(s, 'Ayarlar', const SettingsScreen())),
+      GoRoute(path: '/tags', pageBuilder: (_, s) => _page(s, 'Etiketler', const TagsScreen())),
+      GoRoute(
+        path: '/tags/new',
+        pageBuilder: (_, s) => _page(s, 'Yeni etiket', const TagFormScreen(), modal: true),
+      ),
       GoRoute(
         path: '/tags/:id',
-        builder: (_, state) => TagDetailScreen(tagId: state.pathParameters['id']!),
+        pageBuilder: (_, s) => _page(s, 'Etiket', TagDetailScreen(tagId: s.pathParameters['id']!)),
         routes: [
           GoRoute(
             path: 'edit',
-            builder: (_, state) => TagFormScreen(tagId: state.pathParameters['id']!),
+            pageBuilder: (_, s) =>
+                _page(s, 'Düzenle', TagFormScreen(tagId: s.pathParameters['id']!), modal: true),
           ),
         ],
       ),
-      GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
+      GoRoute(path: '/scan', pageBuilder: (_, s) => _page(s, 'QR okut', const ScanScreen())),
       GoRoute(
         path: '/tag/:id',
-        builder: (_, state) => TagFoundScreen(tagId: state.pathParameters['id']!),
+        pageBuilder: (_, s) => _page(s, 'Etiket', TagFoundScreen(tagId: s.pathParameters['id']!)),
       ),
     ],
   );
+
+  static const _tabTitles = ['Kayıp', 'Bulundu', 'Profil'];
+
+  /// iOS sayfa rotası: kenardan kaydırarak geri dönme ve geri düğmesinde
+  /// önceki sayfanın adı. [modal] sayfalar (yeni ilan, düzenleme) alttan açılır.
+  static Page<void> _page(GoRouterState s, String title, Widget child, {bool modal = false}) =>
+      CupertinoPage<void>(key: s.pageKey, title: title, fullscreenDialog: modal, child: child);
 
   String? _redirect(BuildContext context, GoRouterState state) => resolveRedirect(
         ready: auth.isReady,

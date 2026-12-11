@@ -175,37 +175,6 @@ class AppColors {
   static const Color match = Color(0xFF4F46E5);
   static const Color danger = Color(0xFFDC2626);
 
-  // --- Geçiş dönemi takma adları: eski görsel kimlikten kalan adlar. Yeni
-  // kodda kullanmayın; ekranlar AppPalette'e taşınınca silinecek.
-  @Deprecated('AppPalette.of(context).tint kullanın')
-  static const Color navy = tint;
-  @Deprecated('AppPalette kullanın')
-  static const Color navyDeep = Color(0xFF000000);
-  @Deprecated('AppPalette kullanın')
-  static const Color navySoft = Color(0xFF14264A);
-  @Deprecated('AppPalette kullanın')
-  static const Color lostSoft = Color(0xFFFFF0E5);
-  @Deprecated('AppPalette kullanın')
-  static const Color lostSoftDark = Color(0xFF3A2510);
-  @Deprecated('AppPalette kullanın')
-  static const Color foundSoft = Color(0xFFE2F5F9);
-  @Deprecated('AppPalette kullanın')
-  static const Color foundSoftDark = Color(0xFF0F2E36);
-  @Deprecated('AppPalette kullanın')
-  static const Color resolvedSoft = Color(0xFFE6F5EB);
-  @Deprecated('AppPalette kullanın')
-  static const Color resolvedSoftDark = Color(0xFF10301B);
-  @Deprecated('AppPalette kullanın')
-  static const Color inkMuted = Color(0xFF6B6B70);
-  @Deprecated('AppPalette kullanın')
-  static const Color darkBg = Color(0xFF000000);
-  @Deprecated('AppPalette kullanın')
-  static const Color darkSurfaceHigh = Color(0xFF2C2C2E);
-  @Deprecated('AppPalette kullanın')
-  static const Color darkInk = Color(0xFFFFFFFF);
-  @Deprecated('AppPalette kullanın')
-  static const Color darkInkMuted = Color(0xFFA1A1A8);
-
   static Color forType(ItemType type) => type == ItemType.lost ? lost : found;
 
   static Color softForType(ItemType type, Brightness b) {

@@ -52,7 +52,8 @@ class LargeTitlePage extends StatelessWidget {
             largeTitle: Text(title),
             leading: leading,
             backgroundColor: bg.withValues(alpha: 0.94),
-            border: Border(bottom: BorderSide(color: p.separator, width: 0.0)),
+            // Büyük başlık açıkken alt çizgi olmaz (iOS); içerik kendi ayırıcısını taşır.
+            border: null,
             stretch: true,
             trailing: trailing.isEmpty
                 ? null

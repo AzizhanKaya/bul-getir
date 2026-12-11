@@ -31,7 +31,7 @@ class MatchBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final title = count > 1 ? 'Size $count eşleşme var' : 'Size bir eşleşme var';
+    final title = count > 1 ? '$count yeni eşleşme' : 'Eşleşme bulundu';
     final place = theirs.locationName.isEmpty ? '' : ' · ${theirs.locationName}';
     return Semantics(
       button: true,
@@ -87,7 +87,7 @@ class MatchBanner extends StatelessWidget {
                   ),
                   if (percent != null) ...[
                     const SizedBox(width: Gap.sm),
-                    Text('%$percent', style: AppText.title2.copyWith(color: p.match)),
+                    Text('%$percent', style: AppText.title3.copyWith(color: p.match, fontWeight: FontWeight.w700)),
                   ],
                   const SizedBox(width: Gap.xs),
                   Icon(AppIcons.forward, size: 16, color: p.match.withValues(alpha: 0.6)),

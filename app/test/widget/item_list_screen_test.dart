@@ -248,12 +248,12 @@ void main() {
       await h.pump(tester, const ItemListScreen(type: ItemType.found));
       await tester.pumpAndSettle();
 
-      expect(find.text('Size bir eşleşme var'), findsOneWidget);
+      expect(find.text('Eşleşme bulundu'), findsOneWidget);
       expect(find.textContaining('%'), findsOneWidget);
       final row = tester.widget<ItemCard>(find.byWidgetPredicate((w) => w is ItemCard && w.item.id == 't'));
       expect(row.highlight, isTrue, reason: 'yeni eşleşen ilan vurgulanır');
 
-      await tester.tap(find.text('Size bir eşleşme var'));
+      await tester.tap(find.text('Eşleşme bulundu'));
       await tester.pumpAndSettle();
       expect(find.text('eşleşme m-t'), findsOneWidget);
       expect(h.notifications.items.single.isRead, isTrue);
@@ -273,7 +273,7 @@ void main() {
         ..add(match('n3', theirs: 't2').copyWith(isRead: true));
       await h.pump(tester, const ItemListScreen(type: ItemType.lost));
       await tester.pumpAndSettle();
-      expect(find.text('Size 2 eşleşme var'), findsOneWidget);
+      expect(find.text('2 yeni eşleşme'), findsOneWidget);
       await h.dispose(tester);
     });
 
@@ -281,7 +281,7 @@ void main() {
       final h = await ListHarness.create(tester);
       await h.seed(tester, [testItem('m')]);
       await h.pump(tester, const ItemListScreen(type: ItemType.lost));
-      expect(find.textContaining('eşleşme var'), findsNothing);
+      expect(find.textContaining('eşleşme'), findsNothing);
       await h.dispose(tester);
     });
   });
