@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/item_photo.dart';
 import '../../../data/models/item.dart';
 
@@ -13,7 +15,7 @@ class PhotoViewerPage extends StatefulWidget {
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: Colors.black,
-      transitionDuration: const Duration(milliseconds: 250),
+      transitionDuration: const Duration(milliseconds: 220),
       reverseTransitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (_, _, _) => PhotoViewerPage(item: item),
       transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
@@ -74,16 +76,28 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: IconButton.filled(
-                tooltip: 'Kapat',
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.black.withValues(alpha: 0.55),
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(44, 44),
+              padding: const EdgeInsets.all(Gap.sm),
+              child: Semantics(
+                button: true,
+                label: 'Kapatın',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: SizedBox.square(
+                    dimension: Gap.minTap,
+                    child: Center(
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(AppIcons.close, size: 17, color: Colors.white),
+                      ),
+                    ),
+                  ),
                 ),
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.close_rounded),
               ),
             ),
           ),

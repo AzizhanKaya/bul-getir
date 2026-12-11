@@ -14,6 +14,7 @@ import '../../data/models/category.dart';
 import 'item_form_rules.dart';
 import 'location_pick.dart';
 import 'location_utils.dart';
+import '../map/map_pins.dart';
 import 'widgets/mini_map.dart';
 
 /// Haritadan konum seçme. Harita sabit iğnenin altında kaydırılır; haritaya
@@ -288,7 +289,7 @@ class _CenterPin extends StatelessWidget {
             curve: Curves.easeOut,
             // İkonun ucu kutunun ~%92'sindedir; uç merkeze otursun.
             top: _size - _size * 0.92 - (lifted ? 10 : 0),
-            child: MapPin(color: color, size: _size),
+            child: PinBalloon(color: color, glyph: placeGlyph, width: _size * 0.66),
           ),
         ],
       ),

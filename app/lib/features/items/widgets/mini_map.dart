@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/glyph_icon.dart';
+import '../../../core/widgets/ios_page.dart';
+import '../../map/map_pins.dart';
 
-/// OpenStreetMap karo katmanı. Koyu temada karolar koyulaştırılır.
+/// OpenStreetMap karo katmanı. Koyu görünümde karolar ters çevrilerek koyulaşır.
 ///
 /// Katman, tema değişmedikçe aynı nesne olarak döndürülür; böylece
 /// ebeveyn yeniden çizildiğinde karolar yeniden yüklenmez.
@@ -36,7 +39,7 @@ class _OsmTileLayerState extends State<OsmTileLayer> {
   }
 }
 
-/// Küçük "© OpenStreetMap" etiketi (OSM kullanım koşulu).
+/// Küçük "© OpenStreetMap katkıcıları" etiketi (OSM kullanım koşulu).
 class OsmAttribution extends StatelessWidget {
   const OsmAttribution({super.key, this.alignment = Alignment.bottomRight});
 
@@ -44,63 +47,29 @@ class OsmAttribution extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = AppPalette.of(context);
     return Align(
       alignment: alignment,
       child: Container(
         margin: const EdgeInsets.all(Gap.xs),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
         decoration: BoxDecoration(
-          color: scheme.surface.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(6),
+          color: p.cell.withValues(alpha: 0.85),
+          borderRadius: BorderRadius.circular(Gap.xs),
         ),
-        child: Text(
-          '© OpenStreetMap katkıcıları',
-          style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
-        ),
+        child: Text('© OpenStreetMap katkıcıları', style: AppText.caption2.copyWith(color: p.secondaryLabel)),
       ),
     );
   }
 }
 
-/// Damla biçimli harita iğnesi. Ucu widget'ın alt ortasındadır.
-class MapPin extends StatelessWidget {
-  const MapPin({super.key, required this.color, this.size = 44});
-
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final outline = Theme.of(context).colorScheme.surface;
-    return SizedBox.square(
-      dimension: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(Icons.location_on, size: size, color: outline),
-          Icon(Icons.location_on, size: size - 6, color: color),
-          Positioned(
-            top: size * 0.24,
-            child: Container(
-              width: size * 0.26,
-              height: size * 0.26,
-              decoration: BoxDecoration(color: outline, shape: BoxShape.circle),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Bir noktayı gösteren iğne (haritaya eklenecek [Marker]).
-Marker pinMarker(LatLng point, Color color, {double size = 44}) => Marker(
+/// Bir noktayı gösteren balon (haritaya eklenecek [Marker]). Ucu noktadadır.
+Marker pinMarker(LatLng point, Color color, {AppGlyph glyph = placeGlyph, double width = 34}) => Marker(
       point: point,
-      width: size,
-      height: size,
+      width: width,
+      height: width * PinBalloon.aspect,
       alignment: Alignment.topCenter,
-      child: MapPin(color: color, size: size),
+      child: PinBalloon(color: color, glyph: glyph, width: width),
     );
 
 /// Etkileşimsiz küçük harita önizlemesi. Dokununca [onTap] çağrılır.
@@ -109,66 +78,59 @@ class MiniMap extends StatelessWidget {
     super.key,
     required this.position,
     required this.markerColor,
+    this.markerGlyph = placeGlyph,
     this.height = 160,
     this.zoom = 17,
     this.onTap,
     this.semanticLabel = 'Konum haritası',
-    this.overlay,
+    this.borderRadius = Gap.radius,
   });
 
   final LatLng position;
   final Color markerColor;
+  final AppGlyph markerGlyph;
   final double height;
   final double zoom;
   final VoidCallback? onTap;
   final String semanticLabel;
 
-  /// Haritanın üstüne konan ek düğmeler (ör. konumu kaldır).
-  final Widget? overlay;
+  /// Gruplu hücre içinde 0 verilir (hücre köşesi zaten kırpar).
+  final double borderRadius;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = AppPalette.of(context);
     return Semantics(
       label: semanticLabel,
       button: onTap != null,
-      child: Container(
+      excludeSemantics: true,
+      child: SizedBox(
         height: height,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(Gap.radius),
-        ),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Gap.radius),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            IgnorePointer(
-              child: FlutterMap(
-                key: ValueKey(position),
-                options: MapOptions(
-                  initialCenter: position,
-                  initialZoom: zoom,
-                  backgroundColor: scheme.surfaceContainerHigh,
-                  interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(borderRadius),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              IgnorePointer(
+                child: FlutterMap(
+                  key: ValueKey(position),
+                  options: MapOptions(
+                    initialCenter: position,
+                    initialZoom: zoom,
+                    backgroundColor: p.tertiaryFill,
+                    interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                  ),
+                  children: [
+                    const OsmTileLayer(),
+                    MarkerLayer(markers: [pinMarker(position, markerColor, glyph: markerGlyph)]),
+                  ],
                 ),
-                children: [
-                  const OsmTileLayer(),
-                  MarkerLayer(markers: [pinMarker(position, markerColor, size: 40)]),
-                ],
               ),
-            ),
-            const IgnorePointer(child: OsmAttribution()),
-            if (onTap != null)
-              Material(
-                type: MaterialType.transparency,
-                child: InkWell(onTap: onTap),
-              ),
-            ?overlay,
-          ],
+              const IgnorePointer(child: OsmAttribution()),
+              if (onTap != null)
+                GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, excludeFromSemantics: true),
+            ],
+          ),
         ),
       ),
     );
@@ -181,33 +143,34 @@ class ItemLocationPage extends StatelessWidget {
     super.key,
     required this.position,
     required this.markerColor,
+    this.markerGlyph = placeGlyph,
     this.title = 'Konum',
   });
 
   final LatLng position;
   final Color markerColor;
+  final AppGlyph markerGlyph;
   final String title;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
+    final p = AppPalette.of(context);
+    return InlinePage(
+      title: title,
       body: FlutterMap(
         options: MapOptions(
           initialCenter: position,
           initialZoom: 17.5,
           minZoom: 12,
           maxZoom: 19,
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+          backgroundColor: p.tertiaryFill,
           interactionOptions: const InteractionOptions(
             flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
           ),
         ),
         children: [
           const OsmTileLayer(),
-          MarkerLayer(markers: [pinMarker(position, markerColor, size: 48)]),
+          MarkerLayer(markers: [pinMarker(position, markerColor, glyph: markerGlyph, width: 40)]),
           const SafeArea(top: false, child: OsmAttribution()),
         ],
       ),

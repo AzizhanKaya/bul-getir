@@ -3,6 +3,7 @@ import 'package:bul_getir/data/models/item.dart';
 import 'package:bul_getir/data/repositories/chat_repository.dart';
 import 'package:bul_getir/data/repositories/report_repository.dart';
 import 'package:bul_getir/features/items/item_detail_screen.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction, CupertinoTextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -84,6 +85,12 @@ void main() {
           path: '/chats/:id',
           builder: (_, state) => Scaffold(body: Text('Sohbet ${state.pathParameters['id']}')),
         ),
+        GoRoute(
+          path: '/match',
+          builder: (_, state) => Scaffold(
+            body: Text('Eşleşme ${state.uri.queryParameters['mine']}-${state.uri.queryParameters['theirs']}'),
+          ),
+        ),
       ],
     );
     await tester.pumpWidget(MultiProvider(
@@ -109,14 +116,14 @@ void main() {
     expect(find.text('Kaybolduğu tarih'), findsOneWidget);
     expect(find.textContaining('Mehmet Demir'), findsOneWidget);
     expect(find.text('Kahverengi deri cüzdan.'), findsOneWidget);
-    expect(find.text('Teslim edildi olarak işaretle'), findsNothing);
+    expect(find.text('Teslim edildi olarak işaretleyin'), findsNothing);
 
-    await tester.tap(find.byTooltip('Favorilere ekle'));
+    await tester.tap(find.byTooltip('Favorilere ekleyin'));
     await tester.pumpAndSettle();
     expect(await env.dao.isFavorite('u1', 'a'), isTrue);
-    expect(find.byTooltip('Favorilerden çıkar'), findsOneWidget);
+    expect(find.byTooltip('Favorilerden çıkarın'), findsOneWidget);
 
-    await tester.tap(find.text('Mesaj gönder'));
+    await tester.tap(find.text('Mesaj gönderin'));
     await tester.pumpAndSettle();
     expect(chat.openedWith, 'item:a:u2');
     expect(find.text('Sohbet c1'), findsOneWidget);
@@ -125,7 +132,7 @@ void main() {
   testWidgets('sohbet açılamazsa uyarı gösterilir', (tester) async {
     await env.dao.upsert(testItem('a', owner: 'u2'));
     await pumpDetail(tester, 'a', chat: _FakeChat(fail: true));
-    await tester.tap(find.text('Mesaj gönder'));
+    await tester.tap(find.text('Mesaj gönderin'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Sohbet açılamadı'), findsOneWidget);
   });
@@ -134,14 +141,15 @@ void main() {
     await env.dao.upsert(testItem('a', sync: SyncStatus.pending));
     await pumpDetail(tester, 'a');
 
-    expect(find.text('Mesaj gönder'), findsNothing);
+    expect(find.text('Mesaj gönderin'), findsNothing);
     expect(find.textContaining('Eşitleme bekliyor'), findsOneWidget);
-    await tester.tap(find.text('Teslim edildi olarak işaretle'));
+    await tester.tap(find.text('Teslim edildi olarak işaretleyin'));
     await tester.pumpAndSettle();
     expect((await env.dao.getById('a'))!.status, ItemStatus.resolved);
-    expect(find.text('Yeniden aç'), findsOneWidget);
+    expect(find.text('Yeniden açın'), findsOneWidget);
+    expect(find.text('Bu ilanı teslim edildi olarak işaretlediniz.'), findsOneWidget);
 
-    await tester.tap(find.text('Yeniden aç'));
+    await tester.tap(find.text('Yeniden açın'));
     await tester.pumpAndSettle();
     expect((await env.dao.getById('a'))!.status, ItemStatus.open);
   });
@@ -150,12 +158,12 @@ void main() {
     await env.dao.upsert(testItem('a'));
     await pumpDetail(tester, 'a');
 
-    await tester.tap(find.byTooltip('Diğer'));
+    await tester.tap(find.byTooltip('Diğer seçenekler'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sil'));
     await tester.pumpAndSettle();
     expect(find.text('İlan silinsin mi?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Sil'));
+    await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Sil'));
     await tester.pumpAndSettle();
 
     expect((await env.dao.getById('a'))!.isDeleted, isTrue);
@@ -168,10 +176,27 @@ void main() {
     await env.dao.upsert(testItem('b', type: ItemType.found, owner: 'u2', title: 'Siyah cüzdan bulundu'));
     await pumpDetail(tester, 'a');
 
-    await tester.scrollUntilVisible(find.textContaining('benzer ·'), 200,
+    await tester.scrollUntilVisible(find.text('Siyah cüzdan bulundu'), 200,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('BENZER İLANLAR'), findsOneWidget);
-    expect(find.text('Siyah cüzdan bulundu'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^%\d+ benzer$')), findsOneWidget);
+
+    // Kendi ilanının benzerine dokununca eşleşme ekranı açılır.
+    await tester.tap(find.text('Siyah cüzdan bulundu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eşleşme a-b'), findsOneWidget);
+  });
+
+  testWidgets('başkasının ilanında benzer ilan detayı açar', (tester) async {
+    await env.dao.upsert(testItem('a', owner: 'u2', title: 'Siyah cüzdan'));
+    await env.dao.upsert(testItem('b', type: ItemType.found, owner: 'u3', title: 'Siyah cüzdan bulundu'));
+    await pumpDetail(tester, 'a');
+    await tester.scrollUntilVisible(find.text('Siyah cüzdan bulundu'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Siyah cüzdan bulundu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Siyah cüzdan bulundu'), findsWidgets);
+    expect(find.textContaining('Eşleşme'), findsNothing);
   });
 
   testWidgets('olmayan ilan için bulunamadı gösterilir', (tester) async {
@@ -184,28 +209,27 @@ void main() {
     final reports = _FakeReports();
     await pumpDetail(tester, 'a', reports: reports);
 
-    await tester.tap(find.byTooltip('Diğer'));
+    await tester.tap(find.byTooltip('Diğer seçenekler'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Şikâyet et'));
+    await tester.tap(find.text('Şikâyet edin'));
     await tester.pumpAndSettle();
-    expect(find.text('İlanı şikâyet et'), findsOneWidget);
+    expect(find.text('Şikâyet nedeni'), findsOneWidget);
 
     // "Diğer" seçilince açıklama zorunlu.
     await tester.tap(find.text('Diğer'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Gönder'));
     await tester.pump();
     expect(find.textContaining('kısa bir açıklama'), findsOneWidget);
     expect(reports.sent, isEmpty);
 
-    await tester.tap(find.text('Sahte ilan'));
-    await tester.enterText(find.byType(TextField), 'Aynı ilan tekrar açılmış');
+    await tester.enterText(find.byType(CupertinoTextField), 'Aynı ilan tekrar açılmış');
     await tester.pump();
     await tester.tap(find.text('Gönder'));
     await tester.pumpAndSettle();
 
-    expect(reports.sent, ['a:fake:Aynı ilan tekrar açılmış']);
-    expect(find.text('İlanı şikâyet et'), findsNothing);
+    expect(reports.sent, ['a:other:Aynı ilan tekrar açılmış']);
+    expect(find.text('Gönder'), findsNothing);
     expect(find.text('Şikâyetiniz alındı. Teşekkürler.'), findsOneWidget);
   });
 
@@ -213,25 +237,29 @@ void main() {
     await env.dao.upsert(testItem('a', owner: 'u2'));
     await pumpDetail(tester, 'a', reports: _FakeReports(error: const ReportException('Bağlantı yok.')));
 
-    await tester.tap(find.byTooltip('Diğer'));
+    await tester.tap(find.byTooltip('Diğer seçenekler'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Şikâyet et'));
+    await tester.tap(find.text('Şikâyet edin'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Uygunsuz içerik'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Gönder'));
     await tester.pumpAndSettle();
 
-    expect(find.text('İlanı şikâyet et'), findsOneWidget);
+    expect(find.text('Gönder'), findsOneWidget, reason: 'pencere açık kalır');
     expect(find.text('Bağlantı yok.'), findsOneWidget);
   });
 
   testWidgets('sahibi kendi ilanını şikâyet edemez', (tester) async {
     await env.dao.upsert(testItem('a'));
     await pumpDetail(tester, 'a');
-    await tester.tap(find.byTooltip('Diğer'));
+    await tester.tap(find.byTooltip('Diğer seçenekler'));
     await tester.pumpAndSettle();
-    expect(find.text('Şikâyet et'), findsNothing);
+    expect(find.text('Şikâyet edin'), findsNothing);
     expect(find.text('Düzenle'), findsOneWidget);
+
+    await tester.tap(find.text('Düzenle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Düzenleme ekranı'), findsOneWidget);
   });
 }

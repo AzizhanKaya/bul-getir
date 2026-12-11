@@ -1,12 +1,45 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/glyph_icon.dart';
 import '../../data/models/category.dart';
 import '../../data/models/item.dart';
-import '../../core/widgets/glyph_icon.dart';
 
-/// İlan iğnesi: türe göre renkli (Kayıp turuncu, Bulundu mavi) damla, içinde
-/// kategori ikonu. Seçilince büyür.
+/// iOS Haritalar işaretçisi gibi balon: renkli damla, içinde beyaz glif.
+/// Ucu widget'ın alt ortasındadır.
+class PinBalloon extends StatelessWidget {
+  const PinBalloon({super.key, required this.color, required this.glyph, this.width = 34});
+
+  final Color color;
+  final AppGlyph glyph;
+
+  /// Balonun genişliği; yükseklik bundan türetilir.
+  final double width;
+
+  static const double aspect = 44 / 34;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: width * aspect,
+      child: CustomPaint(
+        painter: _BalloonPainter(color: color),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox.square(
+            dimension: width,
+            child: Center(child: GlyphIcon(glyph, size: width * 0.5, color: Colors.white)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// İlan iğnesi: türe göre renkli balon (Kayıp turuncu, Bulundu camgöbeği),
+/// içinde kategori glifi. Seçilince büyür.
 class ItemPin extends StatelessWidget {
   const ItemPin({super.key, required this.item, required this.selected, required this.onTap});
 
@@ -16,12 +49,13 @@ class ItemPin extends StatelessWidget {
 
   /// `Marker` kutusu; seçili (büyütülmüş) iğne de sığar.
   static const Size markerSize = Size(48, 64);
-  static const Size pinSize = Size(34, 44);
+  static const double width = 34;
   static const double selectedScale = 1.3;
 
   @override
   Widget build(BuildContext context) {
-    final glyph = Category.glyphForItem(item);
+    final p = AppPalette.of(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       button: true,
       selected: selected,
@@ -35,21 +69,9 @@ class ItemPin extends StatelessWidget {
           child: AnimatedScale(
             scale: selected ? selectedScale : 1,
             alignment: Alignment.bottomCenter,
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutBack,
-            child: SizedBox.fromSize(
-              size: pinSize,
-              child: CustomPaint(
-                painter: _PinPainter(color: AppColors.forType(item.type), ring: selected ? 3 : 2),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: SizedBox.square(
-                    dimension: pinSize.width,
-                    child: GlyphIcon(glyph, size: 17, color: Colors.white),
-                  ),
-                ),
-              ),
-            ),
+            duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            child: PinBalloon(color: p.forType(item.type), glyph: Category.glyphForItem(item)),
           ),
         ),
       ),
@@ -57,15 +79,15 @@ class ItemPin extends StatelessWidget {
   }
 }
 
-class _PinPainter extends CustomPainter {
-  _PinPainter({required this.color, required this.ring});
+class _BalloonPainter extends CustomPainter {
+  _BalloonPainter({required this.color});
 
   final Color color;
-  final double ring;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final inset = ring / 2 + 0.5;
+    const ring = 1.5;
+    const inset = ring / 2 + 0.5;
     final cx = size.width / 2;
     final r = size.width / 2 - inset;
     final cy = r + inset;
@@ -79,7 +101,7 @@ class _PinPainter extends CustomPainter {
       ..cubicTo(cx + r, cy + r * 0.75, cx + r * 0.25, tipY - neck, cx, tipY)
       ..close();
 
-    // Harita karoları üzerinde okunabilirlik için hafif gölge.
+    // Harita karoları üzerinde okunabilirlik için hafif gölge ve ince beyaz kenar.
     canvas.drawShadow(path, Colors.black, 2, false);
     canvas.drawPath(path, Paint()..color = color);
     canvas.drawPath(
@@ -92,10 +114,10 @@ class _PinPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PinPainter old) => old.color != color || old.ring != ring;
+  bool shouldRepaint(covariant _BalloonPainter old) => old.color != color;
 }
 
-/// Kullanıcının konumu: halkalı nokta.
+/// Kullanıcının konumu: iOS'taki gibi beyaz halkalı vurgu rengi nokta.
 class MyLocationDot extends StatelessWidget {
   const MyLocationDot({super.key});
 
@@ -103,9 +125,9 @@ class MyLocationDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
+    final color = AppPalette.of(context).tint;
     return Semantics(
-      label: 'Konumun',
+      label: 'Konumunuz',
       child: Container(
         width: size,
         height: size,
@@ -124,3 +146,6 @@ class MyLocationDot extends StatelessWidget {
     );
   }
 }
+
+/// Konum işareti (ilan glifi olmadan): yer gösteren balon.
+const AppGlyph placeGlyph = AppGlyph.icon(AppIcons.placeFill);

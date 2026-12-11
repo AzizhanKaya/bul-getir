@@ -1,36 +1,52 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoActivityIndicator, CupertinoAlertDialog, CupertinoDialogAction, CupertinoTextField, showCupertinoDialog;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ios_dialogs.dart';
 import '../../../data/repositories/report_repository.dart';
 
-/// "Şikâyet et" alt sayfası: neden + isteğe bağlı not. Gönderim başarılıysa
-/// `true` ile kapanır; hata sayfanın içinde gösterilir.
-class ReportSheet extends StatefulWidget {
-  const ReportSheet({super.key, required this.onSubmit});
+/// "Şikâyet edin" akışı: iOS eylem sayfasında neden, ardından isteğe bağlı
+/// not penceresi. Gönderim başarılıysa `true` döner; hata pencerede kalır.
+class ReportFlow {
+  ReportFlow._();
 
-  final Future<void> Function(ReportReason reason, String note) onSubmit;
-
-  static Future<bool?> show(
+  static Future<bool> start(
     BuildContext context, {
     required Future<void> Function(ReportReason reason, String note) onSubmit,
-  }) {
-    return showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => ReportSheet(onSubmit: onSubmit),
+  }) async {
+    final reason = await showIosActionSheet<ReportReason>(
+      context,
+      title: 'Şikâyet nedeni',
+      message: 'Şikâyetler incelenir. Kimliğiniz ilan sahibiyle paylaşılmaz.',
+      actions: [for (final r in ReportReason.values) SheetAction(label: r.label, value: r)],
     );
+    if (reason == null || !context.mounted) return false;
+    final sent = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (_) => ReportNoteDialog(reason: reason, onSubmit: onSubmit),
+    );
+    return sent ?? false;
   }
-
-  @override
-  State<ReportSheet> createState() => _ReportSheetState();
 }
 
-class _ReportSheetState extends State<ReportSheet> {
+/// Not penceresi: "Diğer" seçildiyse açıklama zorunludur.
+class ReportNoteDialog extends StatefulWidget {
+  const ReportNoteDialog({super.key, required this.reason, required this.onSubmit});
+
+  final ReportReason reason;
+  final Future<void> Function(ReportReason reason, String note) onSubmit;
+
+  @override
+  State<ReportNoteDialog> createState() => _ReportNoteDialogState();
+}
+
+class _ReportNoteDialogState extends State<ReportNoteDialog> {
   final _note = TextEditingController();
-  ReportReason? _reason;
   bool _sending = false;
   String? _error;
+
+  bool get _required => widget.reason == ReportReason.other;
 
   @override
   void dispose() {
@@ -39,20 +55,18 @@ class _ReportSheetState extends State<ReportSheet> {
   }
 
   Future<void> _send() async {
-    final reason = _reason;
-    if (reason == null || _sending) return;
+    if (_sending) return;
     final note = _note.text.trim();
-    if (reason == ReportReason.other && note.isEmpty) {
+    if (_required && note.isEmpty) {
       setState(() => _error = '"Diğer" için kısa bir açıklama yazın.');
       return;
     }
-    FocusScope.of(context).unfocus();
     setState(() {
       _sending = true;
       _error = null;
     });
     try {
-      await widget.onSubmit(reason, note);
+      await widget.onSubmit(widget.reason, note);
       if (mounted) Navigator.of(context).pop(true);
     } on ReportException catch (e) {
       if (mounted) {
@@ -66,7 +80,7 @@ class _ReportSheetState extends State<ReportSheet> {
       if (mounted) {
         setState(() {
           _sending = false;
-          _error = 'Şikâyet gönderilemedi. Tekrar deneyin.';
+          _error = 'Şikâyet gönderilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.';
         });
       }
     }
@@ -74,86 +88,48 @@ class _ReportSheetState extends State<ReportSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('İlanı şikâyet et', style: theme.textTheme.titleLarge),
-              const SizedBox(height: Gap.xs),
-              Text(
-                'Şikâyetler incelenir. Kimliğiniz ilan sahibiyle paylaşılmaz.',
-                style: theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: Gap.sm),
-              RadioGroup<ReportReason>(
-                groupValue: _reason,
-                onChanged: (r) {
-                  if (_sending) return;
-                  setState(() {
-                    _reason = r;
-                    _error = null;
-                  });
-                },
-                child: Column(
-                  children: [
-                    for (final r in ReportReason.values)
-                      RadioListTile<ReportReason>(
-                        value: r,
-                        title: Text(r.label),
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: Gap.sm),
-              TextField(
-                controller: _note,
-                enabled: !_sending,
-                minLines: 2,
-                maxLines: 4,
-                maxLength: ReportRepository.noteMax,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: _reason == ReportReason.other ? 'Açıklama' : 'Not (isteğe bağlı)',
-                  hintText: 'Kısaca açıklayın',
-                  alignLabelWithHint: true,
-                ),
-              ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Gap.sm),
-                  child: Row(
-                    children: [
-                      Icon(Icons.error_outline_rounded, size: 18, color: scheme.error),
-                      const SizedBox(width: Gap.sm),
-                      Expanded(
-                        child: Text(_error!, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.error)),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: Gap.sm),
-              FilledButton(
-                onPressed: _reason == null || _sending ? null : _send,
-                child: _sending
-                    ? SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2.4, color: scheme.onPrimary),
-                      )
-                    : const Text('Gönder'),
-              ),
-            ],
+    final p = AppPalette.of(context);
+    return CupertinoAlertDialog(
+      title: Text(widget.reason.label),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(_required ? 'Sorunu kısaca açıklayın.' : 'İsterseniz kısa bir not ekleyin.'),
+          const SizedBox(height: Gap.md),
+          CupertinoTextField(
+            controller: _note,
+            enabled: !_sending,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 4,
+            maxLength: ReportRepository.noteMax,
+            textCapitalization: TextCapitalization.sentences,
+            placeholder: _required ? 'Açıklama' : 'Not (isteğe bağlı)',
+            style: AppText.subheadline.copyWith(color: p.label),
+            placeholderStyle: AppText.subheadline.copyWith(color: p.placeholder),
+            decoration: BoxDecoration(
+              color: p.cell,
+              border: Border.all(color: p.separator, width: 0.5),
+              borderRadius: BorderRadius.circular(Gap.radiusSm),
+            ),
           ),
-        ),
+          if (_error != null) ...[
+            const SizedBox(height: Gap.sm),
+            Text(_error!, style: AppText.footnote.copyWith(color: p.danger)),
+          ],
+        ],
       ),
+      actions: [
+        CupertinoDialogAction(
+          onPressed: _sending ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Vazgeç'),
+        ),
+        CupertinoDialogAction(
+          isDefaultAction: true,
+          onPressed: _sending ? null : _send,
+          child: _sending ? const CupertinoActivityIndicator() : const Text('Gönder'),
+        ),
+      ],
     );
   }
 }

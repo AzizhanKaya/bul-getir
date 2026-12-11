@@ -484,7 +484,6 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
 
   List<Widget> _buildFields(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final accent = AppColors.forType(_type);
     const pad = EdgeInsets.symmetric(horizontal: Gap.lg);
     final dateError = _submitted ? ItemFormRules.validateEventDate(_eventDate) : null;
@@ -680,20 +679,6 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                     height: 150,
                     onTap: _pickOnMap,
                     semanticLabel: 'Haritada işaretlenen yer. Değiştirmek için dokunun.',
-                    overlay: Positioned(
-                      top: Gap.sm,
-                      right: Gap.sm,
-                      child: IconButton.filledTonal(
-                        tooltip: 'Konumu kaldır',
-                        style: IconButton.styleFrom(
-                          backgroundColor: scheme.surface.withValues(alpha: 0.92),
-                          foregroundColor: scheme.onSurface,
-                          side: BorderSide(color: scheme.outlineVariant),
-                        ),
-                        onPressed: () => setState(() => _position = null),
-                        icon: const Icon(Icons.close_rounded, size: 20),
-                      ),
-                    ),
                   ),
                   const SizedBox(height: Gap.xs),
                   Align(

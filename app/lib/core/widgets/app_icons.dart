@@ -20,6 +20,7 @@ class AppIcons {
   static const IconData close = CupertinoIcons.xmark;
   static const IconData closeCircle = CupertinoIcons.xmark_circle_fill;
   static const IconData more = CupertinoIcons.ellipsis_circle;
+  static const IconData ellipsis = CupertinoIcons.ellipsis;
 
   // Eylemler
   static const IconData add = CupertinoIcons.add;
