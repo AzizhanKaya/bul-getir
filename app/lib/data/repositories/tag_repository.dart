@@ -129,7 +129,7 @@ class TagRepository {
       if (e.code == 'permission-denied' || e.code == 'not-found') return null;
       throw TagFailure(_networkMessage(e.code));
     } on TimeoutException {
-      throw const TagFailure('Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
+      throw const TagFailure('Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
     }
     final data = snap.data();
     if (!snap.exists || data == null) return null;
@@ -155,7 +155,7 @@ class TagRepository {
 
   Future<QrTag> create({required String label, String note = '', String category = 'other'}) async {
     final user = _auth.user;
-    if (user == null) throw const TagFailure('Etiket oluşturmak için giriş yapmalısın.');
+    if (user == null) throw const TagFailure('Etiket oluşturmak için giriş yapmanız gerekiyor.');
     final tag = QrTag(
       id: newTagId(),
       ownerId: user.id,
@@ -227,13 +227,13 @@ class TagRepository {
 
   // ------------------------------------------------------- Okutma / bildirim
 
-  /// Etiketi okutan kişi: sahibine "eşyan bulundu" bildirimi gönderir ve
+  /// Etiketi okutan kişi: sahibine "eşyanız bulunmuş olabilir" bildirimi gönderir ve
   /// sohbet açar. Sohbet id'sini döndürür.
   Future<String> reportFound(QrTag tag, {String message = ''}) async {
     final me = _auth.uid;
-    if (me.isEmpty) throw const TagFailure('Sahibine haber vermek için giriş yapmalısın.');
+    if (me.isEmpty) throw const TagFailure('Sahibine haber vermek için giriş yapmanız gerekiyor.');
     if (tag.ownerId == me) {
-      throw const TagFailure('Bu senin etiketin. Kendi etiketin için bildirim gönderemezsin.');
+      throw const TagFailure('Bu etiket size ait. Kendi etiketiniz için bildirim gönderemezsiniz.');
     }
     final text = message.trim();
     final cid = await _chat.openConversation(
@@ -277,10 +277,10 @@ class TagRepository {
     return AppNotification(
       id: 'tag_${tag.id}_${finderId}_$day',
       kind: NotificationKind.tagScan,
-      title: 'QR etiketin okutuldu',
+      title: 'QR etiketiniz okutuldu',
       body: withMessage
-          ? '"${tag.label}" eşyan bulundu olabilir. Bulan kişi sana mesaj gönderdi.'
-          : '"${tag.label}" eşyan bulundu olabilir. Bulan kişi seninle sohbet başlattı.',
+          ? '"${tag.label}" eşyanız bulunmuş olabilir. Bulan kişi size mesaj gönderdi.'
+          : '"${tag.label}" eşyanız bulunmuş olabilir. Bulan kişi sizinle sohbet başlattı.',
       tagId: tag.id,
       conversationId: conversationId,
       senderId: finderId,
@@ -289,7 +289,7 @@ class TagRepository {
   }
 
   static String _networkMessage(String code) => switch (code) {
-    'unavailable' || 'deadline-exceeded' => 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.',
-    _ => 'Etiket yüklenemedi ($code). Biraz sonra tekrar dene.',
+    'unavailable' || 'deadline-exceeded' => 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
+    _ => 'Etiket yüklenemedi ($code). Biraz sonra tekrar deneyin.',
   };
 }

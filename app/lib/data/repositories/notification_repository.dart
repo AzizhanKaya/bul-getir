@@ -438,7 +438,7 @@ class NotificationRepository {
         isMessage ? 'Mesajlar' : 'Eşleşmeler ve QR etiketler',
         channelDescription: isMessage
             ? 'Sohbetlerdeki yeni mesajlar'
-            : 'Benzer ilan bulunduğunda ve QR etiketin okutulduğunda',
+            : 'Benzer ilan bulunduğunda ve QR etiketiniz okutulduğunda',
         importance: Importance.high,
         priority: Priority.high,
       ),

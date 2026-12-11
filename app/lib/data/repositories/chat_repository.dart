@@ -326,12 +326,12 @@ class ChatRepository {
     required String otherUserName,
   }) async {
     final me = _auth.uid;
-    if (me.isEmpty) throw const ChatFailure('Mesaj göndermek için giriş yapmalısın.');
+    if (me.isEmpty) throw const ChatFailure('Mesaj göndermek için giriş yapmanız gerekiyor.');
     if (otherUserId.isEmpty) throw const ChatFailure('İlan sahibine şu an ulaşılamıyor.');
     if (otherUserId == me) {
       throw ChatFailure(subjectType == 'tag'
-          ? 'Bu etiket sana ait, kendine mesaj gönderemezsin.'
-          : 'Bu ilan sana ait, kendine mesaj gönderemezsin.');
+          ? 'Bu etiket size ait; kendinize mesaj gönderemezsiniz.'
+          : 'Bu ilan size ait; kendinize mesaj gönderemezsiniz.');
     }
     final id = Conversation.idFor(subjectId, me, otherUserId);
     final conv = Conversation(
@@ -358,7 +358,7 @@ class ChatRepository {
     if (body.isEmpty) return;
     if (body.length > maxLength) throw const ChatFailure('Mesaj en fazla $maxLength karakter olabilir.');
     final me = _auth.uid;
-    if (me.isEmpty) throw const ChatFailure('Mesaj göndermek için giriş yapmalısın.');
+    if (me.isEmpty) throw const ChatFailure('Mesaj göndermek için giriş yapmanız gerekiyor.');
     final conv = await getConversation(conversationId);
     if (conv == null) throw const ChatFailure('Sohbet bulunamadı.');
 

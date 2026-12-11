@@ -1,6 +1,6 @@
 # SF Symbols "regular" ağırlığına yakın, çizgiden dış hatta çevrilmiş glifler (28x28 ızgara).
 import math, os, sys
-W = 2.0  # çizgi kalınlığı
+W = 2.3  # çizgi kalınlığı (CupertinoIcons düzenli ağırlığına yakın)
 N = 48   # çember parça sayısı
 
 def area(p):

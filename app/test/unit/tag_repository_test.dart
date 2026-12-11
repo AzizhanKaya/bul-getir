@@ -45,8 +45,8 @@ void main() {
       );
       expect(n.id, 'tag_abc234defg56_finder9_20261204');
       expect(n.kind, NotificationKind.tagScan);
-      expect(n.title, 'QR etiketin okutuldu');
-      expect(n.body, '"Siyah sırt çantası" eşyan bulundu olabilir. Bulan kişi sana mesaj gönderdi.');
+      expect(n.title, 'QR etiketiniz okutuldu');
+      expect(n.body, '"Siyah sırt çantası" eşyanız bulunmuş olabilir. Bulan kişi size mesaj gönderdi.');
       expect(n.tagId, tag.id);
       expect(n.conversationId, 'conv1');
       expect(n.senderId, 'finder9');

@@ -51,7 +51,7 @@ void main() {
     expect(out.notification.id, 'match_theirs_mine');
     expect(out.notification.kind, NotificationKind.match);
     expect(out.notification.title, 'Benzer bir ilan eklendi');
-    expect(out.notification.body, '"Beyaz kulaklık" ilanı, senin "Kulaklık beyaz kutulu" ilanına benziyor.');
+    expect(out.notification.body, '"Beyaz kulaklık" ilanı, sizin "Kulaklık beyaz kutulu" ilanınıza benziyor.');
     expect(out.notification.itemId, 'theirs');
     expect(out.notification.relatedItemId, 'mine');
     expect(out.notification.senderId, 'me');

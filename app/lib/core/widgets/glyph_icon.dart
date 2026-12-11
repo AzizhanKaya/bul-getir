@@ -52,22 +52,34 @@ class _GlyphPainter extends CustomPainter {
   final CustomGlyph glyph;
   final Color color;
 
-  // CupertinoIcons glifleri kutunun yaklaşık %86'sını kaplar; aynı optik boyut için ölçeklenir.
-  static const double _inset = 0.07;
+  // Her glif kendi sınırlarına göre ölçeklenip ortalanır: en uzun kenarı
+  // kutunun %86'sı olur. CupertinoIcons glifleriyle aynı optik boyutu verir.
+  static const double _fill = 0.86;
+  static final Map<CustomGlyph, Path> _cache = {};
+
+  static Path _unitPath(CustomGlyph g) => _cache.putIfAbsent(g, () {
+        final path = Path()..fillType = PathFillType.nonZero;
+        for (final c in _glyphContours[g]!) {
+          path.moveTo(c[0], c[1]);
+          for (var i = 2; i < c.length; i += 2) {
+            path.lineTo(c[i], c[i + 1]);
+          }
+          path.close();
+        }
+        return path;
+      });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = size.width * (1 - 2 * _inset) / 28.0;
-    final offset = size.width * _inset;
-    final path = Path()..fillType = PathFillType.nonZero;
-    for (final c in _glyphContours[glyph]!) {
-      path.moveTo(offset + c[0] * scale, offset + c[1] * scale);
-      for (var i = 2; i < c.length; i += 2) {
-        path.lineTo(offset + c[i] * scale, offset + c[i + 1] * scale);
-      }
-      path.close();
-    }
-    canvas.drawPath(path, Paint()..color = color..isAntiAlias = true);
+    final unit = _unitPath(glyph);
+    final b = unit.getBounds();
+    final scale = size.width * _fill / (b.width > b.height ? b.width : b.height);
+    final dx = (size.width - b.width * scale) / 2 - b.left * scale;
+    final dy = (size.height - b.height * scale) / 2 - b.top * scale;
+    final m = Matrix4.identity()
+      ..translateByDouble(dx, dy, 0, 1)
+      ..scaleByDouble(scale, scale, 1, 1);
+    canvas.drawPath(unit.transform(m.storage), Paint()..color = color..isAntiAlias = true);
   }
 
   @override
