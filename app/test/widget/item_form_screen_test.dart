@@ -2,6 +2,7 @@ import 'package:bul_getir/core/theme/app_theme.dart';
 import 'package:bul_getir/data/local/item_dao.dart';
 import 'package:bul_getir/data/models/item.dart';
 import 'package:bul_getir/features/items/item_form_screen.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -59,7 +60,10 @@ void main() {
 
   testWidgets('zorunlu alanlar boşken yayınlanmaz', (tester) async {
     await pumpForm(tester);
-    await tester.tap(find.text('Yayınla'));
+    final nav = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Yayınla'));
+    expect(nav.onPressed, isNull, reason: 'form geçerli olana kadar pasif');
+
+    await tester.tap(find.text('İlanı yayınlayın'));
     await tester.pumpAndSettle();
 
     expect(find.text('Başlık gerekli'), findsOneWidget);
@@ -70,11 +74,18 @@ void main() {
 
   testWidgets('başlık ve kategoriyle ilan yayınlanır, detaya geçilir', (tester) async {
     await pumpForm(tester);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Başlık'), 'Siyah cüzdan');
-    await tester.ensureVisible(find.text('Cüzdan'));
-    await tester.tap(find.text('Cüzdan'));
-    await tester.scrollUntilVisible(find.text('Yemekhane'), 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Yemekhane'));
+    await tester.enterText(find.byType(TextFormField).first, 'Siyah cüzdan');
+    await tester.ensureVisible(find.byKey(const ValueKey('category-wallet')));
+    await tester.tap(find.byKey(const ValueKey('category-wallet')));
+    await tester.pump();
+    final nav = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Yayınla'));
+    expect(nav.onPressed, isNotNull, reason: 'başlık ve kategoriyle geçerli');
+
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('place-field')), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.byKey(const ValueKey('place-Yemekhane')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('place-Yemekhane')));
     await tester.pump();
     await tester.tap(find.text('Yayınla'));
     await tester.pumpAndSettle();
@@ -97,15 +108,17 @@ void main() {
 
   testWidgets('değişiklikle geri dönülünce taslak olarak kaydedilebilir', (tester) async {
     await pumpForm(tester);
-    await tester.tap(find.text('Bulundu'));
-    await tester.enterText(find.widgetWithText(TextFormField, 'Başlık'), 'Mavi şemsiye');
+    await tester.tap(find.byKey(const ValueKey('type-found')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Mavi şemsiye');
     await tester.pump();
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Taslak olarak kaydedilsin mi?'), findsOneWidget);
+    expect(find.text('Taslak olarak kaydedin'), findsOneWidget);
+    expect(find.text('Değişiklikleri silin'), findsOneWidget);
 
-    await tester.tap(find.text('Kaydet'));
+    await tester.tap(find.text('Taslak olarak kaydedin'));
     await tester.pumpAndSettle();
 
     expect(find.text('Yeni ilan aç'), findsOneWidget);
@@ -121,7 +134,34 @@ void main() {
     await pumpForm(tester);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Taslak olarak kaydedilsin mi?'), findsNothing);
+    expect(find.text('Taslak olarak kaydedin'), findsNothing);
     expect(find.text('Yeni ilan aç'), findsOneWidget);
+  });
+
+  testWidgets('Vazgeç: değişiklikleri silince taslak kaydedilmez', (tester) async {
+    await pumpForm(tester);
+    await tester.enterText(find.byType(TextFormField).first, 'Anahtar');
+    await tester.pump();
+    await tester.tap(find.text('Vazgeç'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Değişiklikleri silin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yeni ilan aç'), findsOneWidget);
+    expect(await env.dao.drafts('u1'), isEmpty);
+  });
+
+  testWidgets('tarih satırı iOS tarih seçicisini açar', (tester) async {
+    await pumpForm(tester);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('date-row')), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Kaybolduğu tarih'), findsOneWidget);
+    expect(find.text('Bugün'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('date-row')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(CupertinoButton, 'Tamam'), findsOneWidget);
+    await tester.tap(find.widgetWithText(CupertinoButton, 'Tamam'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bugün'), findsOneWidget);
   });
 }

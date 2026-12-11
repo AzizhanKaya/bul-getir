@@ -1,32 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../data/models/category.dart';
-import '../../../data/models/item.dart';
+import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/glyph_icon.dart';
+import '../../../data/models/category.dart';
 
-/// Kategori seçimi: ikonlu, üç sütunlu kutucuklar.
+/// Kategori seçimi: glif ve adla üç sütunlu hücreler. Seçili hücre vurgu
+/// renginde kenarlık ve açık vurgu zemini alır.
 class CategoryPicker extends StatelessWidget {
   const CategoryPicker({
     super.key,
     required this.selected,
     required this.onSelected,
-    required this.type,
     this.errorText,
   });
 
   final String? selected;
   final ValueChanged<String> onSelected;
-
-  /// Vurgu rengi ilan türüne göre seçilir.
-  final ItemType type;
   final String? errorText;
 
   static const int _columns = 3;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         const spacing = Gap.sm;
@@ -42,10 +38,9 @@ class CategoryPicker extends StatelessWidget {
                   SizedBox(
                     width: width,
                     child: _CategoryTile(
+                      key: ValueKey('category-${c.id}'),
                       category: c,
                       selected: c.id == selected,
-                      type: type,
-                      hasError: errorText != null,
                       onTap: () => onSelected(c.id),
                     ),
                   ),
@@ -53,11 +48,8 @@ class CategoryPicker extends StatelessWidget {
             ),
             if (errorText != null)
               Padding(
-                padding: const EdgeInsets.only(left: Gap.md, top: 6),
-                child: Text(
-                  errorText!,
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
-                ),
+                padding: const EdgeInsets.only(left: Gap.xs, top: Gap.sm),
+                child: InlineError(errorText!),
               ),
           ],
         );
@@ -66,71 +58,100 @@ class CategoryPicker extends StatelessWidget {
   }
 }
 
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({
-    required this.category,
-    required this.selected,
-    required this.type,
-    required this.hasError,
-    required this.onTap,
-  });
+class _CategoryTile extends StatefulWidget {
+  const _CategoryTile({super.key, required this.category, required this.selected, required this.onTap});
 
   final Category category;
   final bool selected;
-  final ItemType type;
-  final bool hasError;
   final VoidCallback onTap;
 
   @override
+  State<_CategoryTile> createState() => _CategoryTileState();
+}
+
+class _CategoryTileState extends State<_CategoryTile> {
+  bool _pressed = false;
+
+  void _set(bool v) {
+    if (v != _pressed) setState(() => _pressed = v);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final accent = AppColors.forType(type);
-    final borderColor = selected
-        ? accent
-        : hasError
-            ? scheme.error.withValues(alpha: 0.6)
-            : scheme.outlineVariant;
+    final p = AppPalette.of(context);
+    final selected = widget.selected;
     return Semantics(
       selected: selected,
       button: true,
-      label: category.name,
+      label: widget.category.name,
       excludeSemantics: true,
-      child: Material(
-        color: selected ? AppColors.softForType(type, theme.brightness) : scheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Gap.radiusSm),
-          side: BorderSide(color: borderColor, width: selected ? 1.5 : 1),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 84),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: Gap.md),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  GlyphIcon(category.glyph, size: 26, color: selected ? accent : scheme.onSurfaceVariant),
-                  const SizedBox(height: 6),
-                  Text(
-                    category.name,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: scheme.onSurface,
-                      height: 1.2,
-                    ),
+      onTap: widget.onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: widget.onTap,
+        onTapDown: (_) => _set(true),
+        onTapUp: (_) => _set(false),
+        onTapCancel: () => _set(false),
+        child: AnimatedOpacity(
+          opacity: _pressed ? 0.6 : 1,
+          duration: const Duration(milliseconds: 100),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            constraints: const BoxConstraints(minHeight: 80),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: Gap.md),
+            decoration: BoxDecoration(
+              color: selected ? p.tintSoft : p.cell,
+              borderRadius: BorderRadius.circular(Gap.radius),
+              border: Border.all(color: selected ? p.tint : p.cell, width: 1.5),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                GlyphIcon(widget.category.glyph, size: 26, color: selected ? p.tint : p.secondaryLabel),
+                const SizedBox(height: 6),
+                Text(
+                  widget.category.name,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.footnote.copyWith(
+                    color: selected ? p.tint : p.label,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Satır içi doğrulama mesajı: ünlem ve hata rengi.
+class InlineError extends StatelessWidget {
+  const InlineError(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(AppIcons.error, size: 14, color: p.danger),
+          ),
+          const SizedBox(width: Gap.xs),
+          Expanded(child: Text(text, style: AppText.footnote.copyWith(color: p.danger))),
+        ],
       ),
     );
   }

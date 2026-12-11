@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,8 +6,13 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/badges.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/grouped.dart';
+import '../../core/widgets/ios_dialogs.dart';
+import '../../core/widgets/ios_page.dart';
+import '../../core/widgets/section_header.dart';
 import '../../data/models/category.dart';
 import '../../data/models/item.dart';
 import '../../data/repositories/auth_controller.dart';
@@ -15,13 +21,14 @@ import '../../data/sync/sync_service.dart';
 import 'item_form_rules.dart';
 import 'location_pick.dart';
 import 'widgets/category_picker.dart';
+import 'widgets/ios_controls.dart';
 import 'widgets/mini_map.dart';
 import 'widgets/photo_picker_field.dart';
 
-/// Kayıp / Bulundu ilanı oluşturma ve düzenleme formu.
+/// Kayıp / Bulundu ilanı oluşturma ve düzenleme formu (iOS gruplu form).
 ///
 /// * `itemId == null` → yeni ilan ([type] türünde).
-/// * `itemId` bir taslaksa → taslaktan devam (Yayınla / Taslak olarak kaydet).
+/// * `itemId` bir taslaksa → taslaktan devam.
 /// * `itemId` yayınlanmış bir ilansa → düzenleme (ilan yayında kalır).
 class ItemFormScreen extends StatefulWidget {
   const ItemFormScreen({super.key, this.type, this.itemId});
@@ -35,7 +42,7 @@ class ItemFormScreen extends StatefulWidget {
 
 enum _Busy { publish, draft }
 
-enum _LeaveChoice { stay, discard, saveDraft }
+enum _LeaveChoice { discard, saveDraft }
 
 typedef _Snapshot = ({
   ItemType type,
@@ -50,7 +57,6 @@ typedef _Snapshot = ({
 });
 
 class _ItemFormScreenState extends State<ItemFormScreen> {
-  final _formKey = GlobalKey<FormState>();
   final _titleKey = GlobalKey();
   final _descKey = GlobalKey();
   final _categoryKey = GlobalKey();
@@ -83,7 +89,14 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   /// Yayınlanmış bir ilan düzenleniyor (taslak değil).
   bool get _isPublishedEdit => _item != null && !_item!.isDraft;
 
-  bool get _dirty => _initial != null && _snapshot() != _initial;
+  bool get _dirty => _initial != null && _snapshot() != _initial && !_isBlankNew;
+
+  /// Yayınlamak için gereken her şey doğru mu (gezinme çubuğundaki düğme için).
+  bool get _valid =>
+      ItemFormRules.validateTitle(_titleCtrl.text) == null &&
+      ItemFormRules.validateCategory(_category) == null &&
+      ItemFormRules.validateDescription(_descCtrl.text) == null &&
+      ItemFormRules.validateEventDate(_eventDate) == null;
 
   @override
   void initState() {
@@ -167,16 +180,16 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   }
 
   _Snapshot _snapshot() => (
-        type: _type,
-        title: _titleCtrl.text.trim(),
-        description: _descCtrl.text.trim(),
-        category: _category,
-        date: _eventDate,
-        place: _placeCtrl.text.trim(),
-        position: _position,
-        newPhoto: _newPhotoPath,
-        removePhoto: _removePhoto,
-      );
+    type: _type,
+    title: _titleCtrl.text.trim(),
+    description: _descCtrl.text.trim(),
+    category: _category,
+    date: _eventDate,
+    place: _placeCtrl.text.trim(),
+    position: _position,
+    newPhoto: _newPhotoPath,
+    removePhoto: _removePhoto,
+  );
 
   bool get _isBlankNew {
     final s = _snapshot();
@@ -190,33 +203,34 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   }
 
   Item _buildItem() => _item!.copyWith(
-        type: _type,
-        title: _titleCtrl.text.trim(),
-        description: _descCtrl.text.trim(),
-        // Kategorisi seçilmemiş taslaklar boş kategoriyle saklanır.
-        category: _category ?? '',
-        eventDate: _eventDate,
-        locationName: _placeCtrl.text.trim(),
-        lat: _position?.latitude,
-        lng: _position?.longitude,
-        clearLocation: _position == null,
-      );
+    type: _type,
+    title: _titleCtrl.text.trim(),
+    description: _descCtrl.text.trim(),
+    // Kategorisi seçilmemiş taslaklar boş kategoriyle saklanır.
+    category: _category ?? '',
+    eventDate: _eventDate,
+    locationName: _placeCtrl.text.trim(),
+    lat: _position?.latitude,
+    lng: _position?.longitude,
+    clearLocation: _position == null,
+  );
 
   // ------------------------------------------------------------- Eylemler
 
   Future<void> _publish() async {
     FocusScope.of(context).unfocus();
     setState(() => _submitted = true);
-    final formOk = _formKey.currentState?.validate() ?? false;
+    final titleError = ItemFormRules.validateTitle(_titleCtrl.text);
+    final descriptionError = ItemFormRules.validateDescription(_descCtrl.text);
     final categoryError = ItemFormRules.validateCategory(_category);
     final dateError = ItemFormRules.validateEventDate(_eventDate);
-    if (!formOk || categoryError != null || dateError != null) {
+    if (titleError != null || descriptionError != null || categoryError != null || dateError != null) {
       final GlobalKey target;
-      if (ItemFormRules.validateTitle(_titleCtrl.text) != null) {
+      if (titleError != null) {
         target = _titleKey;
       } else if (categoryError != null) {
         target = _categoryKey;
-      } else if (ItemFormRules.validateDescription(_descCtrl.text) != null) {
+      } else if (descriptionError != null) {
         target = _descKey;
       } else {
         target = _dateKey;
@@ -225,17 +239,6 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       return;
     }
     await _save(asDraft: false);
-  }
-
-  Future<void> _saveDraft() async {
-    FocusScope.of(context).unfocus();
-    if (_isBlankNew) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Kaydetmek için önce birkaç bilgi girin')));
-      return;
-    }
-    await _save(asDraft: true);
   }
 
   Future<void> _save({required bool asDraft}) async {
@@ -260,22 +263,26 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       });
       messenger.hideCurrentSnackBar();
       if (asDraft) {
-        messenger.showSnackBar(SnackBar(
-          content: const Text('Taslak kaydedildi'),
-          action: SnackBarAction(label: 'Taslaklar', onPressed: () => router.push('/drafts')),
-        ));
+        messenger.showSnackBar(
+          SnackBar(
+            content: const Text('Taslak kaydedildi'),
+            action: SnackBarAction(label: 'Taslaklar', onPressed: () => router.push('/drafts')),
+          ),
+        );
         _close(router, fallback: '/${saved.type.value}');
       } else if (wasPublished) {
-        messenger.showSnackBar(SnackBar(
-          content: Text(online
-              ? 'Değişiklikler kaydedildi'
-              : 'Değişiklikler kaydedildi. İnternet gelince gönderilecek.'),
-        ));
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              online ? 'Değişiklikler kaydedildi' : 'Değişiklikler kaydedildi. İnternet gelince gönderilecek.',
+            ),
+          ),
+        );
         _close(router, fallback: '/items/${saved.id}');
       } else {
-        messenger.showSnackBar(SnackBar(
-          content: Text(online ? 'İlan yayınlandı' : 'İlan kaydedildi. İnternet gelince yayınlanacak.'),
-        ));
+        messenger.showSnackBar(
+          SnackBar(content: Text(online ? 'İlan yayınlandı' : 'İlan kaydedildi. İnternet gelince yayınlanacak.')),
+        );
         router.pushReplacement('/items/${saved.id}');
       }
     } catch (e) {
@@ -284,7 +291,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       setState(() => _busy = null);
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Kaydedilemedi. Tekrar deneyin.')));
+        ..showSnackBar(const SnackBar(content: Text('İlan kaydedilemedi. Tekrar deneyin.')));
     }
   }
 
@@ -296,45 +303,29 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     }
   }
 
+  /// "Vazgeç": değişiklik yoksa kapanır, varsa ne yapılacağı sorulur.
+  void _cancel() {
+    FocusScope.of(context).unfocus();
+    if (_closing || !_dirty) {
+      setState(() => _closing = true);
+      _close(GoRouter.of(context), fallback: '/${_type.value}');
+      return;
+    }
+    _onPopBlocked();
+  }
+
   Future<void> _onPopBlocked() async {
     if (_busy != null) return;
-    final choice = await showDialog<_LeaveChoice>(
-      context: context,
-      builder: (context) => _isPublishedEdit
-          ? AlertDialog(
-              title: const Text('Değişiklikler kaydedilmedi'),
-              content: const Text('Çıkarsanız yaptığınız değişiklikler kaybolur.'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, _LeaveChoice.stay),
-                  child: const Text('Düzenlemeye devam et'),
-                ),
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                  onPressed: () => Navigator.pop(context, _LeaveChoice.discard),
-                  child: const Text('Çık'),
-                ),
-              ],
-            )
-          : AlertDialog(
-              title: const Text('Taslak olarak kaydedilsin mi?'),
-              content: const Text('Kaydetmeden çıkarsanız girdiğiniz bilgiler kaybolur.'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, _LeaveChoice.stay),
-                  child: const Text('Vazgeç'),
-                ),
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                  onPressed: () => Navigator.pop(context, _LeaveChoice.discard),
-                  child: const Text('Çık'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context, _LeaveChoice.saveDraft),
-                  child: const Text('Kaydet'),
-                ),
-              ],
-            ),
+    final choice = await showIosActionSheet<_LeaveChoice>(
+      context,
+      message: _isPublishedEdit
+          ? 'Kaydetmeden çıkarsanız yaptığınız değişiklikler kaybolur.'
+          : 'Kaydetmeden çıkarsanız girdiğiniz bilgiler kaybolur.',
+      actions: [
+        if (!_isPublishedEdit) const SheetAction(label: 'Taslak olarak kaydedin', value: _LeaveChoice.saveDraft),
+        const SheetAction(label: 'Değişiklikleri silin', value: _LeaveChoice.discard, destructive: true),
+      ],
+      cancelLabel: 'Düzenlemeye devam edin',
     );
     if (!mounted) return;
     switch (choice) {
@@ -343,7 +334,6 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
         _close(GoRouter.of(context), fallback: '/${_type.value}');
       case _LeaveChoice.saveDraft:
         await _save(asDraft: true);
-      case _LeaveChoice.stay:
       case null:
         break;
     }
@@ -352,33 +342,21 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   void _scrollTo(GlobalKey key) {
     final ctx = key.currentContext;
     if (ctx == null) return;
-    Scrollable.ensureVisible(ctx,
-        duration: const Duration(milliseconds: 300), curve: Curves.easeOut, alignment: 0.1);
+    Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 250), curve: Curves.easeOut, alignment: 0.1);
   }
 
   Future<void> _pickDate() async {
     FocusScope.of(context).unfocus();
     final range = ItemFormRules.datePickerRange(_eventDate);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: range.initial,
-      firstDate: range.first,
-      lastDate: range.last,
-      helpText: ItemFormRules.eventDateLabel(_type),
-      cancelText: 'Vazgeç',
-      confirmText: 'Tamam',
+    final picked = await showIosDatePicker(
+      context,
+      title: ItemFormRules.eventDateLabel(_type),
+      initial: range.initial,
+      minimum: range.first,
+      maximum: range.last,
     );
     if (picked == null || !mounted) return;
     setState(() => _eventDate = ItemFormRules.normalizePickedDate(picked));
-  }
-
-  void _setQuickDate(int daysAgo) {
-    final now = DateTime.now();
-    setState(() {
-      _eventDate = daysAgo == 0
-          ? now
-          : ItemFormRules.normalizePickedDate(now.subtract(Duration(days: daysAgo)), now: now);
-    });
   }
 
   void _togglePlace(CampusPlace place) {
@@ -418,31 +396,26 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final String title;
-    if (_isNew) {
-      title = 'Yeni ilan';
-    } else if (_item?.isDraft ?? false) {
-      title = 'Taslak';
-    } else {
-      title = 'İlanı düzenle';
-    }
+    final title = _isPublishedEdit ? 'İlanı düzenleyin' : 'Yeni ilan';
 
     if (_loading || _loadError != null || _blockedMessage != null || _item == null) {
-      return Scaffold(
-        appBar: AppBar(title: Text(title)),
+      final p = AppPalette.of(context);
+      return InlinePage(
+        title: title,
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: CupertinoActivityIndicator(radius: 12))
             : _blockedMessage != null
-                ? EmptyState(icon: Icons.search_off_rounded, title: _blockedMessage!)
-                : EmptyState(
-                    icon: Icons.cloud_off_rounded,
-                    title: 'İlan yüklenemedi',
-                    message: 'İnternet bağlantınızı kontrol edip tekrar deneyin.',
-                    action: FilledButton(onPressed: _retry, child: const Text('Tekrar dene')),
-                  ),
+            ? EmptyState(icon: AppIcons.search, color: p.secondaryLabel, title: _blockedMessage!)
+            : EmptyState(
+                icon: AppIcons.offline,
+                title: 'İlan yüklenemedi',
+                message: 'İnternet bağlantınızı kontrol edip tekrar deneyin.',
+                action: FilledButton(onPressed: _retry, child: const Text('Tekrar deneyin')),
+              ),
       );
     }
 
+    final busy = _busy != null;
     return PopScope<Object?>(
       canPop: _closing || !_dirty,
       onPopInvokedWithResult: (didPop, _) {
@@ -450,32 +423,31 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       },
       child: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(title),
-            actions: [
-              if (_isPublishedEdit)
-                Padding(
-                  padding: const EdgeInsets.only(right: Gap.lg),
-                  child: Center(child: TypeBadge(_type)),
-                ),
-            ],
+        child: InlinePage(
+          title: title,
+          leading: TextButton(
+            onPressed: busy ? null : _cancel,
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(44, 44)),
+            child: const Text('Vazgeç'),
           ),
-          body: Form(
-            key: _formKey,
-            autovalidateMode: _submitted ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
-            child: ListView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.only(top: Gap.sm, bottom: Gap.xxl),
-              children: _buildFields(context),
+          trailing: _NavPublishButton(
+            label: _isPublishedEdit ? 'Kaydet' : 'Yayınla',
+            busy: _busy == _Busy.publish,
+            onPressed: _valid && !busy ? _publish : null,
+          ),
+          body: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.only(top: Gap.lg, bottom: Gap.xxl),
+            children: _buildFields(context),
+          ),
+          bottom: BottomActionBar(
+            child: FilledButton(
+              key: const ValueKey('publish-bottom'),
+              onPressed: busy ? null : _publish,
+              child: _busy == _Busy.publish
+                  ? CupertinoActivityIndicator(color: AppPalette.of(context).secondaryLabel)
+                  : Text(_isPublishedEdit ? 'Değişiklikleri kaydedin' : 'İlanı yayınlayın'),
             ),
-          ),
-          bottomNavigationBar: _ActionBar(
-            busy: _busy,
-            showDraft: !_isPublishedEdit,
-            primaryLabel: _isPublishedEdit ? 'Kaydet' : 'Yayınla',
-            onPublish: _publish,
-            onDraft: _saveDraft,
           ),
         ),
       ),
@@ -483,45 +455,53 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   }
 
   List<Widget> _buildFields(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = AppColors.forType(_type);
-    const pad = EdgeInsets.symmetric(horizontal: Gap.lg);
+    final p = AppPalette.of(context);
+    const pad = EdgeInsets.symmetric(horizontal: Gap.page);
     final dateError = _submitted ? ItemFormRules.validateEventDate(_eventDate) : null;
     final categoryError = _submitted ? ItemFormRules.validateCategory(_category) : null;
+    InputDecoration field(String hint, {String? counter}) => InputDecoration(
+      hintText: hint,
+      filled: false,
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      errorBorder: InputBorder.none,
+      focusedErrorBorder: InputBorder.none,
+      contentPadding: const EdgeInsets.fromLTRB(Gap.lg, 12, Gap.lg, 12),
+      counterText: counter,
+      // Hata metni alanın altında [InlineError] ile gösterilir.
+      errorStyle: const TextStyle(fontSize: 0, height: 0),
+    );
+    final titleError = _submitted ? ItemFormRules.validateTitle(_titleCtrl.text) : null;
 
     return [
       if (!_isPublishedEdit) ...[
         Padding(
           padding: pad,
-          child: SegmentedButton<ItemType>(
-            expandedInsets: EdgeInsets.zero,
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: ItemType.lost, label: Text('Kayıp'), icon: Icon(Icons.search_rounded)),
-              ButtonSegment(
-                  value: ItemType.found, label: Text('Bulundu'), icon: Icon(Icons.volunteer_activism_rounded)),
-            ],
-            selected: {_type},
-            onSelectionChanged: (s) => setState(() => _type = s.first),
-            style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: accent,
-              selectedForegroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(48),
-              textStyle: theme.textTheme.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
+          child: IosSegmented<ItemType>(
+            groupValue: _type,
+            children: const {
+              ItemType.lost: Text('Kayıp', key: ValueKey('type-lost')),
+              ItemType.found: Text('Bulundu', key: ValueKey('type-found')),
+            },
+            onChanged: (t) => setState(() => _type = t),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, 0),
+          padding: const EdgeInsets.fromLTRB(Gap.page + Gap.xs, Gap.sm, Gap.page, 0),
           child: Text(
             _type == ItemType.lost
-                ? 'Kaybettiğiniz bir eşya için ilan açın.'
+                ? 'Kaybettiğiniz bir eşya için ilan verin.'
                 : 'Bulduğunuz bir eşyayı sahibine ulaştırın.',
-            style: theme.textTheme.bodySmall,
+            style: AppText.footnote.copyWith(color: p.secondaryLabel),
           ),
         ),
-        const SizedBox(height: Gap.lg),
-      ],
+      ] else
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.page + Gap.xs, 0, Gap.page, 0),
+          child: Align(alignment: Alignment.centerLeft, child: TypeBadge(_type)),
+        ),
+      const SizedBox(height: Gap.lg),
       Padding(
         padding: pad,
         child: PhotoPickerField(
@@ -539,298 +519,182 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
           }),
         ),
       ),
-      const SizedBox(height: Gap.xl),
-      Padding(
-        padding: pad,
-        child: TextFormField(
-          key: _titleKey,
-          controller: _titleCtrl,
-          maxLength: ItemFormRules.titleMax,
-          textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.next,
-          onFieldSubmitted: (_) => _descFocus.requestFocus(),
-          validator: ItemFormRules.validateTitle,
-          decoration: InputDecoration(
-            labelText: 'Başlık',
-            hintText: _type == ItemType.lost ? 'Örn. Siyah sırt çantası' : 'Örn. Mavi kalemlik',
+      GroupedSection(
+        header: 'Başlık',
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                key: _titleKey,
+                controller: _titleCtrl,
+                maxLength: ItemFormRules.titleMax,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => _descFocus.requestFocus(),
+                style: AppText.body.copyWith(color: p.label),
+                decoration: field(
+                  _type == ItemType.lost ? 'Örn. Siyah sırt çantası' : 'Örn. Mavi kalemlik',
+                  counter: '',
+                ),
+              ),
+              if (titleError != null)
+                Padding(padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.md), child: InlineError(titleError)),
+            ],
           ),
-        ),
+        ],
       ),
-      const SizedBox(height: Gap.md),
-      _SectionLabel('Kategori', key: _categoryKey),
+      KeyedSubtree(
+        key: _categoryKey,
+        child: const SectionHeader('Kategori', padding: EdgeInsets.fromLTRB(20, Gap.lg, 20, 6)),
+      ),
       Padding(
-        padding: pad,
+        padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.lg),
         child: CategoryPicker(
           selected: _category,
-          type: _type,
           errorText: categoryError,
           onSelected: (id) => setState(() => _category = id),
         ),
       ),
-      const SizedBox(height: Gap.xl),
-      Padding(
-        padding: pad,
-        child: TextFormField(
-          key: _descKey,
-          controller: _descCtrl,
-          focusNode: _descFocus,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: ItemFormRules.descriptionMax,
-          keyboardType: TextInputType.multiline,
-          textCapitalization: TextCapitalization.sentences,
-          validator: ItemFormRules.validateDescription,
-          decoration: InputDecoration(
-            labelText: 'Açıklama (isteğe bağlı)',
-            alignLabelWithHint: true,
-            hintText: 'Renk, marka, ayırt edici özellikler…',
-            helperText: _type == ItemType.found
-                ? 'Bir ayrıntıyı yazmayın; sahibini doğrulamak için sorarsınız.'
-                : 'Telefon numarası paylaşmayın, iletişim uygulama içinden olur.',
-            helperMaxLines: 2,
+      GroupedSection(
+        header: 'Açıklama',
+        footer: _type == ItemType.found
+            ? 'Ayırt edici bir ayrıntıyı yazmayın; sahibini doğrulamak için sorabilirsiniz.'
+            : 'Telefon numaranızı paylaşmayın; iletişim uygulama içinden yapılır.',
+        children: [
+          TextFormField(
+            key: _descKey,
+            controller: _descCtrl,
+            focusNode: _descFocus,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: ItemFormRules.descriptionMax,
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.sentences,
+            style: AppText.body.copyWith(color: p.label),
+            decoration: field('Renk, marka, ayırt edici özellikler (isteğe bağlı)'),
           ),
-        ),
+        ],
       ),
-      const SizedBox(height: Gap.lg),
-      Padding(
-        padding: pad,
-        child: KeyedSubtree(
-          key: _dateKey,
-          child: _DateField(
-            label: ItemFormRules.eventDateLabel(_type),
-            date: _eventDate,
-            errorText: dateError,
-            onTap: _pickDate,
-          ),
-        ),
-      ),
-      const SizedBox(height: Gap.sm),
-      Padding(
-        padding: pad,
-        child: Wrap(
-          spacing: Gap.sm,
+      KeyedSubtree(
+        key: _dateKey,
+        child: GroupedSection(
           children: [
-            _QuickChip(
-              label: 'Bugün',
-              selected: _isSameDay(_eventDate, DateTime.now()),
-              type: _type,
-              onTap: () => _setQuickDate(0),
-            ),
-            _QuickChip(
-              label: 'Dün',
-              selected: _isSameDay(_eventDate, DateTime.now().subtract(const Duration(days: 1))),
-              type: _type,
-              onTap: () => _setQuickDate(1),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GroupedTile(
+                  key: const ValueKey('date-row'),
+                  leading: Icon(AppIcons.date, size: 22, color: p.secondaryLabel),
+                  title: ItemFormRules.eventDateLabel(_type),
+                  value: _dateLabel(_eventDate),
+                  onTap: _pickDate,
+                ),
+                if (dateError != null)
+                  Padding(padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.md), child: InlineError(dateError)),
+              ],
             ),
           ],
         ),
       ),
-      const SizedBox(height: Gap.md),
-      const _SectionLabel('Yer'),
-      SizedBox(
-        height: 48,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: pad,
-          itemCount: CampusPlace.all.length,
-          separatorBuilder: (_, _) => const SizedBox(width: Gap.sm),
-          itemBuilder: (context, i) {
-            final place = CampusPlace.all[i];
-            return _QuickChip(
-              label: place.name,
-              selected: ItemFormRules.isPlaceSelected(_placeCtrl.text, place),
-              type: _type,
-              onTap: () => _togglePlace(place),
-            );
-          },
-        ),
-      ),
-      const SizedBox(height: Gap.md),
-      Padding(
-        padding: pad,
-        child: TextFormField(
-          controller: _placeCtrl,
-          maxLength: ItemFormRules.placeMax,
-          textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: 'Yer tarifi',
-            hintText: 'Örn. Kütüphane 2. kat, cam kenarı',
-            prefixIcon: Icon(Icons.place_outlined),
-            counterText: '',
-          ),
-        ),
-      ),
-      const SizedBox(height: Gap.md),
-      Padding(
-        padding: pad,
-        child: _position == null
-            ? OutlinedButton.icon(
-                onPressed: _pickOnMap,
-                icon: const Icon(Icons.map_outlined),
-                label: const Text('Haritada işaretle'),
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  MiniMap(
-                    position: _position!,
-                    markerColor: accent,
-                    height: 150,
-                    onTap: _pickOnMap,
-                    semanticLabel: 'Haritada işaretlenen yer. Değiştirmek için dokunun.',
-                  ),
-                  const SizedBox(height: Gap.xs),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _pickOnMap,
-                      icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                      label: const Text('Konumu değiştir'),
-                    ),
-                  ),
-                ],
+      GroupedSection(
+        header: 'Yer',
+        footer: 'Kampüs yerini seçip ayrıntıyı yazabilirsiniz; örneğin "Merkez Kütüphane, 2. kat".',
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: CapsuleChip.extent + Gap.sm,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.xs),
+                  itemCount: CampusPlace.all.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: Gap.sm),
+                  itemBuilder: (context, i) {
+                    final place = CampusPlace.all[i];
+                    return CapsuleChip(
+                      key: ValueKey('place-${place.name}'),
+                      label: place.name,
+                      selected: ItemFormRules.isPlaceSelected(_placeCtrl.text, place),
+                      onTap: () => _togglePlace(place),
+                    );
+                  },
+                ),
               ),
+              const InsetDivider(),
+              TextFormField(
+                key: const ValueKey('place-field'),
+                controller: _placeCtrl,
+                maxLength: ItemFormRules.placeMax,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                style: AppText.body.copyWith(color: p.label),
+                decoration: field('Yer tarifi, örn. Kütüphane 2. kat', counter: ''),
+              ),
+              InsetDivider(indent: _position == null ? Gap.lg : 0),
+              if (_position != null) ...[
+                MiniMap(
+                  position: _position!,
+                  markerColor: p.forType(_type),
+                  height: 140,
+                  borderRadius: 0,
+                  onTap: _pickOnMap,
+                  semanticLabel: 'Haritada işaretlenen yer. Değiştirmek için dokunun.',
+                ),
+                const InsetDivider(indent: 0),
+              ],
+              GroupedTile(
+                leading: Icon(AppIcons.map, size: 22, color: p.tint),
+                title: _position == null ? 'Haritada işaretleyin' : 'Konumu değiştirin',
+                onTap: _pickOnMap,
+              ),
+              if (_position != null) ...[
+                const InsetDivider(indent: 62),
+                GroupedTile(
+                  leading: Icon(AppIcons.delete, size: 22, color: p.danger),
+                  title: 'Konumu kaldırın',
+                  destructive: true,
+                  showChevron: false,
+                  onTap: () => setState(() => _position = null),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     ];
   }
 
-  static bool _isSameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text, {super.key});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.sm),
-      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-    );
+  static String _dateLabel(DateTime d) {
+    final rel = Fmt.relativeDay(d);
+    return rel == 'Bugün' || rel == 'Dün' ? rel : Fmt.date(d);
   }
 }
 
-class _DateField extends StatelessWidget {
-  const _DateField({required this.label, required this.date, required this.onTap, this.errorText});
+/// Gezinme çubuğundaki kalın "Yayınla": form geçerli olana kadar pasif.
+class _NavPublishButton extends StatelessWidget {
+  const _NavPublishButton({required this.label, required this.busy, required this.onPressed});
 
   final String label;
-  final DateTime date;
-  final VoidCallback onTap;
-  final String? errorText;
+  final bool busy;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: '$label: ${Fmt.date(date)}',
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(Gap.radiusSm),
-        child: InputDecorator(
-          decoration: InputDecoration(
-            labelText: label,
-            errorText: errorText,
-            prefixIcon: const Icon(Icons.event_outlined),
-            suffixIcon: const Icon(Icons.expand_more_rounded),
-          ),
-          child: Text(Fmt.date(date), style: Theme.of(context).textTheme.bodyLarge),
-        ),
+    final p = AppPalette.of(context);
+    if (busy) {
+      return const SizedBox(width: 44, height: 44, child: Center(child: CupertinoActivityIndicator()));
+    }
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(44, 44),
+        disabledForegroundColor: p.tertiaryLabel,
+        textStyle: AppText.headline,
       ),
-    );
-  }
-}
-
-class _QuickChip extends StatelessWidget {
-  const _QuickChip({required this.label, required this.selected, required this.type, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final ItemType type;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final accent = AppColors.forType(type);
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      showCheckmark: false,
-      materialTapTargetSize: MaterialTapTargetSize.padded,
-      backgroundColor: scheme.surface,
-      selectedColor: AppColors.softForType(type, theme.brightness),
-      side: BorderSide(color: selected ? accent : scheme.outlineVariant),
-      shape: const StadiumBorder(),
-      labelStyle: theme.textTheme.labelLarge?.copyWith(
-        color: selected ? accent : scheme.onSurface,
-        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-      ),
-    );
-  }
-}
-
-class _ActionBar extends StatelessWidget {
-  const _ActionBar({
-    required this.busy,
-    required this.showDraft,
-    required this.primaryLabel,
-    required this.onPublish,
-    required this.onDraft,
-  });
-
-  final _Busy? busy;
-  final bool showDraft;
-  final String primaryLabel;
-  final VoidCallback onPublish;
-  final VoidCallback onDraft;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    const spinner = SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4));
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.lg, Gap.md),
-          child: Row(
-            children: [
-              if (showDraft) ...[
-                Expanded(
-                  flex: 5,
-                  child: OutlinedButton(
-                    onPressed: busy == null ? onDraft : null,
-                    child: busy == _Busy.draft
-                        ? spinner
-                        : const FittedBox(fit: BoxFit.scaleDown, child: Text('Taslak olarak kaydet')),
-                  ),
-                ),
-                const SizedBox(width: Gap.md),
-              ],
-              Expanded(
-                flex: 4,
-                child: FilledButton(
-                  onPressed: busy == null ? onPublish : null,
-                  child: busy == _Busy.publish
-                      ? SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.4, color: scheme.onPrimary),
-                        )
-                      : Text(primaryLabel),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: Text(label),
     );
   }
 }

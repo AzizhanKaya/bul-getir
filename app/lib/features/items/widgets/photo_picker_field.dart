@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:image_picker/image_picker.dart';
@@ -7,13 +8,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_icons.dart';
+import '../../../core/widgets/ios_dialogs.dart';
 import '../../../core/widgets/item_photo.dart';
 import '../../../data/models/item.dart';
 
-enum _PhotoAction { camera, gallery, remove }
+enum _PhotoAction { camera, library, remove }
 
-/// İlan formundaki büyük fotoğraf alanı. Dokununca Kamera / Galeri /
-/// Fotoğrafı kaldır seçenekleri açılır.
+/// İlan formundaki 4:3 fotoğraf hücresi. Dokununca iOS eylem sayfası açılır:
+/// Kamera / Fotoğraf arşivi / Fotoğrafı kaldırın.
 class PhotoPickerField extends StatefulWidget {
   const PhotoPickerField({
     super.key,
@@ -44,6 +47,7 @@ class PhotoPickerField extends StatefulWidget {
 
 class _PhotoPickerFieldState extends State<PhotoPickerField> {
   bool _busy = false;
+  bool _pressed = false;
 
   bool get _hasPhoto => widget.newPhotoPath != null || (!widget.removed && widget.item.hasPhoto);
 
@@ -58,40 +62,19 @@ class _PhotoPickerFieldState extends State<PhotoPickerField> {
 
   Future<void> _showOptions() async {
     FocusScope.of(context).unfocus();
-    final action = await showModalBottomSheet<_PhotoAction>(
-      context: context,
-      useSafeArea: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Kamera'),
-              subtitle: _isIosSimulator ? const Text('Simülatörde kullanılamaz') : null,
-              onTap: () => Navigator.pop(context, _PhotoAction.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Galeri'),
-              onTap: () => Navigator.pop(context, _PhotoAction.gallery),
-            ),
-            if (_hasPhoto)
-              ListTile(
-                leading: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-                title: const Text('Fotoğrafı kaldır', style: TextStyle(color: AppColors.danger)),
-                onTap: () => Navigator.pop(context, _PhotoAction.remove),
-              ),
-            const SizedBox(height: Gap.sm),
-          ],
-        ),
-      ),
+    final action = await showIosActionSheet<_PhotoAction>(
+      context,
+      actions: [
+        const SheetAction(label: 'Kamera', value: _PhotoAction.camera),
+        const SheetAction(label: 'Fotoğraf arşivi', value: _PhotoAction.library),
+        if (_hasPhoto) const SheetAction(label: 'Fotoğrafı kaldırın', value: _PhotoAction.remove, destructive: true),
+      ],
     );
     if (!mounted || action == null) return;
     switch (action) {
       case _PhotoAction.camera:
         await _pick(ImageSource.camera);
-      case _PhotoAction.gallery:
+      case _PhotoAction.library:
         await _pick(ImageSource.gallery);
       case _PhotoAction.remove:
         widget.onRemoved();
@@ -101,7 +84,7 @@ class _PhotoPickerFieldState extends State<PhotoPickerField> {
   Future<void> _pick(ImageSource source) async {
     if (!mounted) return;
     if (source == ImageSource.camera && _isIosSimulator) {
-      _snack('Simülatörde kamera yok. Galeriden seçebilirsiniz.', galleryAction: true);
+      await _cameraUnavailable();
       return;
     }
     setState(() => _busy = true);
@@ -113,15 +96,18 @@ class _PhotoPickerFieldState extends State<PhotoPickerField> {
       );
       if (file != null && mounted) widget.onPicked(file.path);
     } on PlatformException catch (e) {
-      final (message, settings, gallery) = switch (e.code) {
-        'camera_access_denied' || 'camera_access_restricted' =>
-          ('Kamera izni verilmedi. Ayarlardan izin verebilirsiniz.', true, false),
-        'photo_access_denied' || 'photo_access_restricted' =>
-          ('Fotoğraflara erişim izni verilmedi. Ayarlardan izin verebilirsiniz.', true, false),
-        'no_available_camera' => ('Kamera kullanılamıyor. Galeriden seçebilirsiniz.', false, true),
-        _ => ('Fotoğraf alınamadı. Tekrar deneyin.', false, false),
-      };
-      _snack(message, settingsAction: settings, galleryAction: gallery);
+      if (!mounted) return;
+      switch (e.code) {
+        case 'camera_access_denied' || 'camera_access_restricted':
+          await _askSettings('Kamera izni gerekli', 'Fotoğraf çekmek için Ayarlar\'dan Bul-Getir\'e kamera izni verin.');
+        case 'photo_access_denied' || 'photo_access_restricted':
+          await _askSettings(
+              'Fotoğraf izni gerekli', 'Fotoğraf seçmek için Ayarlar\'dan Bul-Getir\'e fotoğraflara erişim izni verin.');
+        case 'no_available_camera':
+          await _cameraUnavailable();
+        default:
+          _snack('Fotoğraf alınamadı. Tekrar deneyin.');
+      }
     } catch (_) {
       _snack('Fotoğraf alınamadı. Tekrar deneyin.');
     } finally {
@@ -129,24 +115,32 @@ class _PhotoPickerFieldState extends State<PhotoPickerField> {
     }
   }
 
-  void _snack(String message, {bool settingsAction = false, bool galleryAction = false}) {
+  Future<void> _cameraUnavailable() async {
+    final library = await showIosConfirm(
+      context,
+      title: 'Kamera kullanılamıyor',
+      message: 'Bu cihazda kamera yok. Fotoğrafı arşivden seçebilirsiniz.',
+      confirmLabel: 'Arşivden seçin',
+      cancelLabel: 'Tamam',
+    );
+    if (library && mounted) await _pick(ImageSource.gallery);
+  }
+
+  Future<void> _askSettings(String title, String message) async {
+    final open = await showIosConfirm(context, title: title, message: message, confirmLabel: 'Ayarlar');
+    if (open) await Geolocator.openAppSettings();
+  }
+
+  void _snack(String message) {
     if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    SnackBarAction? action;
-    if (settingsAction) {
-      action = const SnackBarAction(label: 'Ayarlar', onPressed: Geolocator.openAppSettings);
-    } else if (galleryAction) {
-      action = SnackBarAction(label: 'Galeri', onPressed: () => _pick(ImageSource.gallery));
-    }
-    messenger.showSnackBar(SnackBar(content: Text(message), action: action));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final accent = AppColors.forType(widget.type);
+    final p = AppPalette.of(context);
 
     Widget content;
     if (widget.newPhotoPath != null) {
@@ -163,49 +157,52 @@ class _PhotoPickerFieldState extends State<PhotoPickerField> {
 
     return Semantics(
       button: true,
-      label: _hasPhoto ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle',
-      child: AspectRatio(
-        aspectRatio: 16 / 10,
-        child: Material(
-          color: _hasPhoto ? scheme.surfaceContainerHigh : AppColors.softForType(widget.type, theme.brightness),
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Gap.radius),
-            side: BorderSide(color: _hasPhoto ? scheme.outlineVariant : accent.withValues(alpha: 0.35)),
-          ),
-          child: InkWell(
-            onTap: _busy ? null : _showOptions,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                content,
-                if (_hasPhoto)
-                  Positioned(
-                    right: Gap.md,
-                    bottom: Gap.md,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: scheme.surface.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: scheme.outlineVariant),
+      label: _hasPhoto ? 'Fotoğrafı değiştirin' : 'Fotoğraf ekleyin',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: _busy ? null : _showOptions,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        child: AnimatedOpacity(
+          opacity: _pressed ? 0.7 : 1,
+          duration: const Duration(milliseconds: 100),
+          child: AspectRatio(
+            aspectRatio: 4 / 3,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(Gap.radius),
+              child: ColoredBox(
+                color: p.cell,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    content,
+                    if (_hasPhoto)
+                      Positioned(
+                        right: Gap.md,
+                        bottom: Gap.md,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: 6),
+                          decoration: ShapeDecoration(color: p.cell, shape: const StadiumBorder()),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(AppIcons.camera, size: 16, color: p.tint),
+                              const SizedBox(width: 6),
+                              Text('Değiştirin',
+                                  style: AppText.subheadline.copyWith(color: p.tint, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.edit_rounded, size: 16, color: scheme.onSurface),
-                          const SizedBox(width: 6),
-                          Text('Değiştir', style: theme.textTheme.labelLarge),
-                        ],
+                    if (_busy)
+                      ColoredBox(
+                        color: p.cell.withValues(alpha: 0.7),
+                        child: const Center(child: CupertinoActivityIndicator()),
                       ),
-                    ),
-                  ),
-                if (_busy)
-                  ColoredBox(
-                    color: scheme.surface.withValues(alpha: 0.6),
-                    child: const Center(child: CircularProgressIndicator()),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -220,31 +217,22 @@ class _EmptyPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = AppColors.forType(type);
+    final p = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.all(Gap.lg),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.add_a_photo_rounded, color: accent, size: 26),
-          ),
-          const SizedBox(height: Gap.md),
-          Text('Fotoğraf ekle', style: theme.textTheme.titleMedium),
+          Icon(AppIcons.camera, color: p.tint, size: 34),
+          const SizedBox(height: Gap.sm),
+          Text('Fotoğraf ekleyin', style: AppText.headline.copyWith(color: p.tint)),
           const SizedBox(height: 2),
           Text(
             type == ItemType.found
-                ? 'Sahibinin eşyasını tanımasını kolaylaştırır'
-                : 'Bulanların eşyanızı tanımasını kolaylaştırır',
+                ? 'Sahibinin eşyasını tanımasını kolaylaştırır.'
+                : 'Bulanların eşyanızı tanımasını kolaylaştırır.',
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall,
+            style: AppText.footnote.copyWith(color: p.secondaryLabel),
           ),
         ],
       ),
