@@ -100,7 +100,7 @@ class GroupedTile extends StatelessWidget {
         for (var i = 0; i < parts.length; i++) ...[if (i > 0) const SizedBox(width: 6), parts[i]],
       ]);
     }
-    return CupertinoListTile(
+    final tile = CupertinoListTile(
       backgroundColor: p.cell,
       backgroundColorActivated: p.fill,
       padding: const EdgeInsetsDirectional.fromSTEB(Gap.lg, 10, 14, 10),
@@ -114,6 +114,9 @@ class GroupedTile extends StatelessWidget {
       trailing: trail,
       onTap: onTap,
     );
+    if (onTap == null) return tile;
+    // VoiceOver satırı düğme olarak okusun (CupertinoListTile bunu kendisi bildirmiyor).
+    return Semantics(button: true, child: tile);
   }
 }
 
