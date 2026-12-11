@@ -35,7 +35,7 @@ class ItemTexts {
       meta,
       if (description.isNotEmpty) ...['', description],
       '',
-      "Bul-Getir'de aç: ${deepLink(item.id)}",
+      "Bul-Getir'de açın: ${deepLink(item.id)}",
     ].join('\n');
   }
 

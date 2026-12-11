@@ -1,6 +1,7 @@
 import 'package:bul_getir/core/theme/app_theme.dart';
 import 'package:bul_getir/features/items/location_pick.dart';
 import 'package:bul_getir/features/items/location_picker_screen.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -48,17 +49,18 @@ void main() {
     await tester.tap(find.text('Haritayı aç'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bu konumu seç'), findsOneWidget);
-    expect(find.text('Konumumu kullan'), findsOneWidget);
+    expect(find.text('Bu konumu seçin'), findsOneWidget);
+    expect(find.byTooltip('Konumum'), findsOneWidget);
+    expect(find.byTooltip('Kampüse dönün'), findsOneWidget);
 
     // Kampüs merkezine en yakın yer otomatik yazılır.
-    expect(find.widgetWithText(TextField, 'Yemekhane'), findsOneWidget);
+    expect(find.widgetWithText(CupertinoTextField, 'Yemekhane'), findsOneWidget);
 
     await tester.tap(find.text('Merkez Kütüphane'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextField, 'Merkez Kütüphane'), findsOneWidget);
+    expect(find.widgetWithText(CupertinoTextField, 'Merkez Kütüphane'), findsOneWidget);
 
-    await tester.tap(find.text('Bu konumu seç'));
+    await tester.tap(find.text('Bu konumu seçin'));
     await tester.pumpAndSettle();
 
     expect(result, isNotNull);
@@ -80,8 +82,13 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextField, 'Kütüphane 2. kat'), findsOneWidget);
+    expect(find.widgetWithText(CupertinoTextField, 'Kütüphane 2. kat'), findsOneWidget);
     expect(find.textContaining('Yakın: Merkez Kütüphane'), findsOneWidget);
-    expect(find.text('Adı kullan'), findsOneWidget);
+    expect(find.text('Adı kullanın'), findsOneWidget);
+
+    await tester.tap(find.text('Adı kullanın'));
+    await tester.pump();
+    expect(find.widgetWithText(CupertinoTextField, 'Merkez Kütüphane'), findsOneWidget);
+    expect(find.text('Adı kullanın'), findsNothing);
   });
 }

@@ -106,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Haritada gösterilecek açık ilan yok'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Kampüse dön'));
+    await tester.tap(find.byTooltip('Kampüse dönün'));
     await tester.pumpAndSettle();
     expect(find.textContaining('OpenStreetMap'), findsOneWidget);
     await h.dispose(tester);

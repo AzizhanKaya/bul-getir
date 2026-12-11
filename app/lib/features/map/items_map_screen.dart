@@ -11,10 +11,14 @@ import 'package:provider/provider.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/item_card.dart';
 import '../../data/local/item_dao.dart';
 import '../../data/models/item.dart';
 import '../../data/repositories/item_repository.dart';
+import '../items/widgets/ios_controls.dart';
+import '../items/widgets/mini_map.dart';
+import 'map_controls.dart';
 import 'map_pins.dart';
 import 'pin_layout.dart';
 
@@ -35,10 +39,10 @@ enum _MapFilter {
       };
 }
 
-/// Açık ilanların haritası (OpenStreetMap).
+/// Açık ilanların tam ekran haritası (OpenStreetMap).
 ///
-/// İğneler türe göre renklidir; dokunulan iğnenin ilan kartı altta açılır.
-/// Konumu olmayan ilanlar haritada gösterilmez.
+/// İğneler türe göre renkli balonlardır; dokunulan iğnenin ilan satırı altta
+/// yuvarlak bir panelde açılır. Konumu olmayan ilanlar haritada gösterilmez.
 class ItemsMapScreen extends StatefulWidget {
   const ItemsMapScreen({super.key, this.type});
 
@@ -52,7 +56,7 @@ class ItemsMapScreen extends StatefulWidget {
 class _ItemsMapScreenState extends State<ItemsMapScreen> with SingleTickerProviderStateMixin {
   final MapController _map = MapController();
   late final AnimationController _camera =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 550));
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
   VoidCallback? _cameraStep;
 
   late final ItemRepository _repo;
@@ -98,13 +102,18 @@ class _ItemsMapScreenState extends State<ItemsMapScreen> with SingleTickerProvid
     if (item != null) _flyTo(LatLng(item.lat!, item.lng!));
   }
 
-  /// Kamerayı yumuşakça [target] noktasına taşır.
+  /// Kamerayı yumuşakça [target] noktasına taşır (hareket azaltıldıysa atlar).
   void _flyTo(LatLng target, {double? zoom}) {
     final start = _map.camera;
     final from = start.center;
     final z0 = start.zoom;
     final z1 = zoom ?? z0;
     if (_cameraStep != null) _camera.removeListener(_cameraStep!);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _camera.stop();
+      _map.move(target, z1);
+      return;
+    }
     void step() {
       final t = Curves.easeInOutCubic.transform(_camera.value);
       _map.move(
@@ -142,7 +151,7 @@ class _ItemsMapScreenState extends State<ItemsMapScreen> with SingleTickerProvid
   Future<Position?> _currentPosition() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        _snack('Konum servisleri kapalı.',
+        _snack('Konum servisleri kapalı. Ayarlardan açabilirsiniz.',
             action: SnackBarAction(label: 'Ayarlar', onPressed: () => Geolocator.openLocationSettings()));
         return null;
       }
@@ -151,12 +160,12 @@ class _ItemsMapScreenState extends State<ItemsMapScreen> with SingleTickerProvid
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.deniedForever) {
-        _snack('Konum izni kapalı. Ayarlardan izin verebilirsin.',
+        _snack('Konum izni kapalı. Ayarlardan izin verebilirsiniz.',
             action: SnackBarAction(label: 'Ayarlar', onPressed: () => Geolocator.openAppSettings()));
         return null;
       }
       if (permission != LocationPermission.whileInUse && permission != LocationPermission.always) {
-        _snack('Konumunu göstermek için konum izni gerekiyor.');
+        _snack('Konumunuzu göstermek için konum izni gerekiyor.');
         return null;
       }
       return await Geolocator.getCurrentPosition(
@@ -168,13 +177,13 @@ class _ItemsMapScreenState extends State<ItemsMapScreen> with SingleTickerProvid
     } on TimeoutException {
       final last = await Geolocator.getLastKnownPosition().catchError((_) => null);
       if (last != null) return last;
-      _snack('Konum alınamadı. Açık bir alanda tekrar dene.');
+      _snack('Konum alınamadı. Açık bir alanda tekrar deneyin.');
     } on LocationServiceDisabledException {
-      _snack('Konum servisleri kapalı.');
+      _snack('Konum servisleri kapalı. Ayarlardan açabilirsiniz.');
     } on PermissionDeniedException {
-      _snack('Konumunu göstermek için konum izni gerekiyor.');
+      _snack('Konumunuzu göstermek için konum izni gerekiyor.');
     } catch (_) {
-      _snack('Konum alınamadı.');
+      _snack('Konum alınamadı. Tekrar deneyin.');
     }
     return null;
   }
@@ -196,10 +205,11 @@ class _ItemsMapScreenState extends State<ItemsMapScreen> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final p = AppPalette.of(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      value: p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
+        backgroundColor: p.groupedBackground,
         body: StreamBuilder<List<Item>>(
           stream: _items,
           builder: (context, snap) {
@@ -244,14 +254,13 @@ class _ItemsMapScreenState extends State<ItemsMapScreen> with SingleTickerProvid
   }
 
   ({IconData icon, String text}) _infoFor(int total, int located) {
-    if (total == 0) return (icon: Icons.info_outline_rounded, text: 'Haritada gösterilecek açık ilan yok');
-    if (located == 0) return (icon: Icons.location_off_outlined, text: 'Açık ilanlarda konum bilgisi yok');
-    return (icon: Icons.place_outlined, text: '$located ilan haritada');
+    if (total == 0) return (icon: AppIcons.info, text: 'Haritada gösterilecek açık ilan yok');
+    if (located == 0) return (icon: AppIcons.info, text: 'Açık ilanlarda konum bilgisi yok');
+    return (icon: AppIcons.place, text: '$located ilan haritada');
   }
 
   Widget _buildMap(BuildContext context, List<Item> located, Item? selected) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
+    final p = AppPalette.of(context);
     final tiles = TileLayer(
       urlTemplate: AppConfig.mapTileUrl,
       userAgentPackageName: AppConfig.mapUserAgent,
@@ -268,14 +277,14 @@ class _ItemsMapScreenState extends State<ItemsMapScreen> with SingleTickerProvid
         initialZoom: AppConfig.campusZoom,
         minZoom: 4,
         maxZoom: 19,
-        backgroundColor: dark ? AppColors.darkBg : theme.colorScheme.surfaceContainerHighest,
+        backgroundColor: p.groupedBackground,
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
         onTap: (_, _) => _select(null),
         onPointerDown: (_, _) => _camera.stop(),
       ),
       children: [
-        // Karanlık temada karolar renk tersine çevrilerek koyulaştırılır.
-        dark ? darkModeTilesContainerBuilder(context, tiles) : tiles,
+        // Koyu görünümde karolar renk tersine çevrilerek koyulaştırılır.
+        p.isDark ? darkModeTilesContainerBuilder(context, tiles) : tiles,
         if (_me != null)
           MarkerLayer(
             markers: [
@@ -305,7 +314,7 @@ class _ItemsMapScreenState extends State<ItemsMapScreen> with SingleTickerProvid
   }
 }
 
-/// Geri düğmesi, tür filtresi ve bilgi hapı.
+/// Geri düğmesi, hücre kapsülünde tür denetimi ve altında bilgi kapsülü.
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.filter, required this.onFilter, required this.onBack, required this.info});
 
@@ -316,44 +325,26 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
-    final selectedBg = switch (filter) {
-      _MapFilter.all => dark ? AppColors.navySoft : AppColors.navy,
-      _MapFilter.lost => AppColors.lost,
-      _MapFilter.found => AppColors.found,
-    };
-    final selectedFg = filter == _MapFilter.all && dark ? AppColors.darkInk : Colors.white;
-
+    final p = AppPalette.of(context);
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, 0),
+        padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, 0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                _MapButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onPressed: onBack),
+                MapRoundButton(icon: AppIcons.back, tooltip: 'Geri', onPressed: onBack),
                 const SizedBox(width: Gap.sm),
                 Expanded(
-                  child: SegmentedButton<_MapFilter>(
-                    segments: [
-                      for (final f in _MapFilter.values) ButtonSegment(value: f, label: Text(f.label)),
-                    ],
-                    selected: {filter},
-                    showSelectedIcon: false,
-                    expandedInsets: EdgeInsets.zero,
-                    onSelectionChanged: (s) => onFilter(s.first),
-                    style: SegmentedButton.styleFrom(
-                      backgroundColor: scheme.surface,
-                      foregroundColor: scheme.onSurface,
-                      selectedBackgroundColor: selectedBg,
-                      selectedForegroundColor: selectedFg,
-                      side: BorderSide(color: scheme.outlineVariant),
-                      textStyle: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+                  child: MapCapsule(
+                    child: IosSegmented<_MapFilter>(
+                      groupValue: filter,
+                      backgroundColor: p.tertiaryFill,
+                      children: {for (final f in _MapFilter.values) f: Text(f.label)},
+                      onChanged: onFilter,
                     ),
                   ),
                 ),
@@ -365,8 +356,29 @@ class _TopBar extends StatelessWidget {
                   ? const SizedBox(key: ValueKey('none'), height: 0)
                   : Padding(
                       key: ValueKey(info!.text),
-                      padding: const EdgeInsets.only(top: Gap.sm),
-                      child: _InfoChip(icon: info!.icon, text: info!.text),
+                      padding: const EdgeInsets.only(top: Gap.sm, left: MapRoundButton.size + Gap.sm),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: MapCapsule(
+                          radius: 99,
+                          padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: 6),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(info!.icon, size: 14, color: p.secondaryLabel),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  info!.text,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.footnote.copyWith(color: p.label),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
             ),
           ],
@@ -376,45 +388,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-class _InfoChip extends StatelessWidget {
-  const _InfoChip({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: 6),
-        decoration: ShapeDecoration(
-          color: scheme.surface,
-          shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelLarge?.copyWith(color: scheme.onSurface),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Atıf, harita düğmeleri ve seçili ilanın kartı.
+/// Atıf, harita düğmeleri ve seçili ilanın önizleme paneli.
 class _BottomPanel extends StatelessWidget {
   const _BottomPanel({
     required this.selected,
@@ -432,12 +406,13 @@ class _BottomPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = AppPalette.of(context);
     final item = selected;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.lg),
+      minimum: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.page),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -445,42 +420,33 @@ class _BottomPanel extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Expanded(
-                child: SimpleAttributionLayer.singleLink(
-                  text: '© OpenStreetMap katkıcıları',
-                  alignment: Alignment.bottomLeft,
-                  backgroundColor: scheme.surface.withValues(alpha: 0.85),
-                  foregroundColor: scheme.onSurfaceVariant,
-                  textStyle: const TextStyle(fontSize: 11),
-                ),
-              ),
+              const Expanded(child: OsmAttribution(alignment: Alignment.bottomLeft)),
               const SizedBox(width: Gap.md),
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _MapButton(icon: Icons.school_outlined, tooltip: 'Kampüse dön', onPressed: onCampus),
-                  const SizedBox(height: Gap.md),
-                  _MapButton(
-                    icon: Icons.my_location_rounded,
+                  MapRoundButton(icon: AppIcons.campus, tooltip: 'Kampüse dönün', onPressed: onCampus),
+                  const SizedBox(height: Gap.sm),
+                  MapRoundButton(
+                    icon: AppIcons.myLocation,
                     tooltip: 'Konumum',
-                    onPressed: locating ? null : onLocate,
+                    onPressed: onLocate,
                     busy: locating,
-                    iconColor: scheme.primary,
                   ),
                 ],
               ),
             ],
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
             alignment: Alignment.bottomCenter,
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
               transitionBuilder: (child, animation) => FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.15), end: Offset.zero).animate(animation),
+                  position: Tween(begin: const Offset(0, 0.12), end: Offset.zero).animate(animation),
                   child: child,
                 ),
               ),
@@ -489,51 +455,24 @@ class _BottomPanel extends StatelessWidget {
                   : Padding(
                       key: ValueKey(item.id),
                       padding: const EdgeInsets.only(top: Gap.md),
-                      child: ItemCard(item: item, showType: true, onTap: () => onOpen(item)),
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: p.cell,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(Gap.radiusLg),
+                            side: BorderSide(color: p.separator, width: 0.5),
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(Gap.radiusLg),
+                          child: ItemCard(item: item, separator: false, onTap: () => onOpen(item)),
+                        ),
+                      ),
                     ),
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Harita üzerindeki yuvarlak düğme (yüzey rengi, 1 px kenarlık, 48 px).
-class _MapButton extends StatelessWidget {
-  const _MapButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-    this.busy = false,
-    this.iconColor,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onPressed;
-  final bool busy;
-  final Color? iconColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        backgroundColor: scheme.surface,
-        disabledBackgroundColor: scheme.surface,
-        foregroundColor: iconColor ?? scheme.onSurface,
-        side: BorderSide(color: scheme.outlineVariant),
-        fixedSize: const Size.square(48),
-      ),
-      icon: busy
-          ? SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2, color: iconColor ?? scheme.onSurface),
-            )
-          : Icon(icon),
     );
   }
 }
