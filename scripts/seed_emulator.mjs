@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Firebase Emulator Suite'e örnek veri yükler: 3 test kullanıcısı ve kampüste
-// 10 Kayıp/Bulundu ilanı. Yalnızca emülatöre ve `demo-*` projesine yazar.
+// 10 Kayıp/Bulundu ilanı (fotoğraflarıyla). Yalnızca emülatöre ve `demo-*`
+// projesine yazar. Fotoğraflar `seed_photos/` klasöründedir (kaynaklar:
+// seed_photos/KAYNAKLAR.md) ve uygulamanın Spark planındaki biçimiyle
+// `photos/<ilanId>` belgesine base64 olarak yazılır.
 //
 // Kullanım (depo kökünden, emülatörler çalışırken):
 //   npm install --prefix scripts
@@ -11,6 +14,12 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PHOTO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'seed_photos');
 
 const PROJECT_ID = process.env.GCLOUD_PROJECT || process.env.FIREBASE_PROJECT || 'demo-bul-getir';
 process.env.FIRESTORE_EMULATOR_HOST ||= '127.0.0.1:8080';
@@ -195,8 +204,31 @@ const ITEMS = [
   },
 ];
 
+/** JPEG başlığından genişlik ve yükseklik (SOF işaretçisi). */
+function jpegSize(buf) {
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) { i++; continue; }
+    const marker = buf[i + 1];
+    const len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + len;
+  }
+  return null;
+}
+
+/** `seed_photos/<id>.jpg` varsa okur (id'deki `seed-` öneki dosya adında yok). */
+async function loadPhoto(spec) {
+  const file = path.join(PHOTO_DIR, `${spec.id.replace(/^seed-/, '')}.jpg`);
+  if (!existsSync(file)) return null;
+  const bytes = await readFile(file);
+  return { bytes, size: jpegSize(bytes) };
+}
+
 /** `Item.toFirestore()` ile birebir aynı alan adları ve türleri. */
-function itemDoc(spec, uids, names) {
+function itemDoc(spec, uids, names, photoUrl) {
   const created = new Date(spec.event.getTime() + spec.postedAfterMin * 60_000);
   const [lat, lng] = spec.place
     ? [spec.place[0] + (spec.offset?.[0] ?? 0), spec.place[1] + (spec.offset?.[1] ?? 0)]
@@ -211,7 +243,7 @@ function itemDoc(spec, uids, names) {
     locationName: spec.locationName,
     lat,
     lng,
-    photoUrl: null,
+    photoUrl,
     status: spec.status ?? 'open',
     ownerId: uids[spec.owner],
     ownerName: names[spec.owner],
@@ -258,14 +290,29 @@ async function main() {
     }, { merge: true });
   }
 
+  let photoCount = 0;
   for (const spec of ITEMS) {
-    batch.set(db.doc(`items/${spec.id}`), itemDoc(spec, uids, names));
+    const photo = await loadPhoto(spec);
+    let photoUrl = null;
+    if (photo) {
+      // `FirebasePhotoService._uploadInline` ile aynı belge ve adres biçimi.
+      batch.set(db.doc(`photos/${spec.id}`), {
+        data: photo.bytes.toString('base64'),
+        contentType: 'image/jpeg',
+        ...(photo.size ?? {}),
+        ownerId: uids[spec.owner],
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      photoUrl = `firestore://photos/${spec.id}?v=${photo.bytes.length}`;
+      photoCount++;
+    }
+    batch.set(db.doc(`items/${spec.id}`), itemDoc(spec, uids, names, photoUrl));
   }
   await batch.commit();
 
   console.log(`✓ ${USERS.length} kullanıcı (şifre: ${PASSWORD})`);
   for (const u of USERS) console.log(`    ${u.email.padEnd(24)} ${u.name.padEnd(14)} uid=${uids[u.key]}`);
-  console.log(`✓ ${ITEMS.length} ilan`);
+  console.log(`✓ ${ITEMS.length} ilan (${photoCount} fotoğraflı)`);
   for (const s of ITEMS) {
     const tag = s.type === 'lost' ? 'Kayıp  ' : 'Bulundu';
     const status = s.status === 'resolved' ? ' (teslim edildi)' : '';

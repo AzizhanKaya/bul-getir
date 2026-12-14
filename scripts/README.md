@@ -77,8 +77,13 @@ değişkenleriyle değiştirilebilir (varsayılan `127.0.0.1:8080` / `127.0.0.1:
 | Bulundu | Siyah cüzdan | Otopark girişi | Mehmet |
 
 "Kulaklık" (Ayşe, kayıp) ile "Beyaz kulaklık kutusu" (Zeynep, bulundu) eşleştirme
-özelliğini göstermek için birbirine benzetilmiştir. İlanlarda fotoğraf yoktur;
-uygulama kategori simgesini gösterir.
+özelliğini göstermek için birbirine benzetilmiştir.
+
+Her ilanın fotoğrafı vardır: `seed_photos/<ilan>.jpg` dosyaları, uygulamanın
+Spark planındaki biçimiyle `photos/<ilanId>` belgesine base64 olarak yazılır
+(`photoUrl: firestore://photos/<ilanId>?v=…`). Fotoğraflar açık lisanslıdır
+(CC0, kamu malı, CC BY, CC BY-SA); yazar ve lisanslar
+[seed_photos/KAYNAKLAR.md](seed_photos/KAYNAKLAR.md) dosyasındadır.
 
 Belgeler `Item.toFirestore()` ile birebir aynı alanlara sahiptir. `updatedAt`
 sunucu saatiyle (yükleme anı) yazılır; böylece uygulamanın artımlı eşitlemesi
