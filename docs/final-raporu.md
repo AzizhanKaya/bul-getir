@@ -8,7 +8,7 @@
 | Ders | Mobile Programming, 2026–2027 Güz |
 | Ekip | 1 kişi (tüm roller proje yürütücüsünde) |
 | Proje yürütücüsü | Azizhan Kaya, 1306220029 |
-| Platform | iOS ve Android (Flutter 3.50) |
+| Platform | iPhone öncelikli; aynı kodla Android (Flutter 3.50) |
 | Veri saklama | SQLite (cihazda) + Firebase (uzak sunucu): ikisi birlikte |
 | GitHub | [github.com/AzizhanKaya/bul-getir](https://github.com/AzizhanKaya/bul-getir) (public) |
 | Firebase projesi | `bul-getir-app` (Spark planı, Firestore bölgesi eur3) |
@@ -40,7 +40,7 @@ Kampüste kaybolan bir eşyanın sahibine tek bir uygulamadan, en kısa sürede 
 | QR etiket | ✅ Etiket oluşturma, yazdırılabilir kart olarak paylaşma, okutma (kamera, galeri, elle giriş), sahibine haber verip sohbet başlatma |
 | Karanlık tema | ✅ Sistem / Açık / Koyu |
 
-Kapsamda olmayan ama eklenenler: favoriler, ilan şikâyeti, ilan paylaşma, ilanlar haritası, uygulama ikonu ve açılış ekranı.
+Kapsamda olmayan ama eklenenler: favoriler, ilan şikâyeti, ilan paylaşma, ilanlar haritası, eşleşme ekranı, uygulama ikonu ve açılış ekranı.
 
 ### Kapsamdan sapmalar
 
@@ -68,55 +68,71 @@ Kapsamda olmayan ama eklenenler: favoriler, ilan şikâyeti, ilan paylaşma, ila
 * **Mimari:** Arayüz → Repository katmanı → SQLite; eşitleme servisi SQLite ile Firestore arasında çift yönlü çalışır. Ayrıntılar: [mimari.md](mimari.md).
 * **SQLite tabloları:** `items`, `users`, `categories`, `favorites`, `conversations`, `messages`, `notifications`, `tags`, `settings`, `search_history`.
 * **Firestore koleksiyonları:** `users` (+ `inbox`), `items`, `photos`, `conversations` (+ `messages`), `tags`, `reports`.
-* **Güvenlik:** Her koleksiyon için sahiplik ve alan doğrulaması yapan kurallar, 31 emülatör testiyle doğrulanır.
-* **Kod büyüklüğü:** `app/lib` altında 96 Dart dosyası (~17.500 satır), 32 test dosyası (~4.750 satır).
+* **Güvenlik:** Her koleksiyon için sahiplik ve alan doğrulaması yapan kurallar, 34 emülatör testiyle doğrulanır.
+* **Kod büyüklüğü:** `app/lib` altında 109 Dart dosyası (~19.800 satır), 37 test dosyası (~5.900 satır).
 
 ## 6. Test özeti
 
 | Test | Sayı |
 | --- | --- |
-| Birim + widget testi | 266 |
+| Birim + widget testi | 328 |
 | Uçtan uca test (simülatör + Firebase emülatörü) | 1 senaryo, 8 adım |
-| Güvenlik kuralı testi | 31 |
+| Güvenlik kuralı testi | 34 |
 | Cloud Functions testi | 5 |
 | Elle simülatör senaryosu (iki cihazla) | 24 |
 
 Ayrıntılar ve test sırasında düzeltilen hatalar: [test-raporu.md](test-raporu.md).
 
-## 7. Ekran görüntüleri
+## 7. Görsel kimlik
+
+İlk tasarım çalışır prototip içindi. Final sürümü için görsel kimlik sıfırdan kuruldu ([gorsel-kimlik.md](gorsel-kimlik.md), [DESIGN.md](../DESIGN.md)).
+
+* **Yön:** Üç seçenek arasından "kategorinin standardı, kusursuz işçilikle" seçildi: "Kargo etiketi", "Vestiyer fişi", "Alışılmış". Uygulama iPhone'un kendi uygulamalarının (Bul, Hatırlatıcılar, Cüzdan) yanında yerli durur. İlan listeleri Sahibinden ve letgo yoğunluğundadır.
+* **Kurallar:**
+  * Tek vurgu mavisi.
+  * Kayıp, Bulundu ve Teslim renkleri yalnızca etiketlerde kullanılır.
+  * Çivit renk yalnızca eşleşme anına ayrılır.
+  * SF Pro ve iOS metin ölçeği; gruplu listeler; kartlarda gölge yok.
+  * Hitap "siz".
+* **İkonlar:** Tümü SF Symbols çizgisinde (`CupertinoIcons`). Sette olmayan dört kategori ikonu (anahtar, cüzdan, tişört, sırt çantası) aynı çizgi ağırlığında elle çizildi.
+* **İmza anı:** Liste tepesindeki eşleşme bandı ve iki ilanı yan yana gösteren eşleşme ekranı (yüzde, gerekçeler, mesaj gönderme).
+* **İllüstrasyonlar ve logo:** 12 illüstrasyon ve logo için model, prompt ve kredi maliyeti hazırlandı ([gorsel-uretim-promptlari.md](gorsel-uretim-promptlari.md)). Görseller onaydan sonra üretilecek. O zamana kadar uygulama aynı yerlerde sade ikon yer tutucuları gösteriyor.
+* **Doğrulama:** Bağımsız bir tasarım incelemesi iki düzeltme turuyla yapıldı (açık/koyu tema, kontrast, durum çubuğu, hizalama, eşleşme ekranı). iPad hedeflenmiyor.
+
+## 8. Ekran görüntüleri
 
 | | | |
 | --- | --- | --- |
 | ![Tanıtım](ekran-goruntuleri/00-tanitim.png) | ![Giriş](ekran-goruntuleri/01-giris.png) | ![Kayıp](ekran-goruntuleri/02-kayip-listesi.png) |
 | Tanıtım | Giriş | Kayıp ilanları |
-| ![Bulundu](ekran-goruntuleri/03-bulundu-listesi.png) | ![Detay](ekran-goruntuleri/04-ilan-detayi.png) | ![Benzer ilanlar](ekran-goruntuleri/05-ilan-detayi-harita.png) |
-| Bulundu ilanları | İlan detayı | Konum ve benzer ilanlar |
+| ![Eşleşme bandı](ekran-goruntuleri/03-eslesme-bandi.png) | ![Detay](ekran-goruntuleri/04-ilan-detayi.png) | ![Eşleşme](ekran-goruntuleri/05-eslesme-ekrani.png) |
+| Bulundu ve eşleşme bandı | İlan detayı | Eşleşme ekranı |
 | ![Harita](ekran-goruntuleri/06-ilan-haritasi.png) | ![Form](ekran-goruntuleri/07-yeni-ilan-formu.png) | ![Bildirimler](ekran-goruntuleri/08-bildirimler.png) |
-| İlanlar haritası | Yeni ilan | Bildirim merkezi |
+| İlanlar haritası (koyu) | Yeni ilan | Bildirimler (koyu) |
 | ![Profil](ekran-goruntuleri/09-profil.png) | ![Mesajlar](ekran-goruntuleri/10-mesajlar.png) | ![Sohbet](ekran-goruntuleri/11-sohbet.png) |
 | Profil | Mesajlar | Sohbet |
-| ![QR etiket](ekran-goruntuleri/12-qr-etiket.png) | | |
-| QR etiket | | |
+| ![QR etiket](ekran-goruntuleri/12-qr-etiket.png) | ![Koyu detay](ekran-goruntuleri/13-koyu-ilan-detayi.png) | ![Koyu eşleşme](ekran-goruntuleri/14-koyu-eslesme-ekrani.png) |
+| QR etiket kartı | İlan detayı (koyu) | Eşleşme ekranı (koyu) |
 
-## 8. Ekip, roller ve performans raporu
+## 9. Ekip, roller ve performans raporu
 
 Ekip tek kişiden oluştuğu için organizasyon şemasındaki beş rolün tamamı proje yürütücüsündedir. Haftalık kayıtlar [organizasyon-semasi.md](organizasyon-semasi.md) ve [haftalık raporlarda](haftalik-raporlar/) tutulur.
 
 | Rol | Sorumlu | Tamamlanan işler | Başarı |
 | --- | --- | --- | --- |
 | Proje yönetimi | Azizhan Kaya | Kapsam, iş planı, organizasyon şeması, haftalık raporlar, final raporu | Tamamlandı |
-| Mobil geliştirme | Azizhan Kaya | 23 ekran, tema, kamera, harita, bildirim, QR | Tamamlandı |
+| Mobil geliştirme | Azizhan Kaya | 24 ekran, görsel kimlik ve iOS tasarımı, kamera, harita, bildirim, QR | Tamamlandı |
 | Veri ve sunucu | Azizhan Kaya | SQLite şeması, eşitleme motoru, Firebase kurulumu, güvenlik kuralları, Cloud Functions | Tamamlandı |
-| Test ve dokümantasyon | Azizhan Kaya | 300+ otomatik test, simülatör testleri, README, mimari ve test raporu | Tamamlandı |
+| Test ve dokümantasyon | Azizhan Kaya | 360+ otomatik test, simülatör ve tasarım incelemeleri, README, mimari, görsel kimlik ve test raporu | Tamamlandı |
 | Halkla ilişkiler | Azizhan Kaya | LinkedIn tanıtım paylaşımı | Final haftasında yapılacak |
 
-## 9. Geliştirme süreci
+## 10. Geliştirme süreci
 
-* Geliştirme, iş planındaki sırayı izleyen 47 commit ile özellik özellik yapıldı: altyapı ve veri modeli → giriş ve ilan → liste, arama ve harita → eşitleme → mesajlaşma ve bildirim → QR etiket → test ve düzeltmeler.
+* Geliştirme, iş planındaki sırayı izleyen 80'i aşkın commit ile özellik özellik yapıldı: altyapı ve veri modeli → giriş ve ilan → liste, arama ve harita → eşitleme → mesajlaşma ve bildirim → QR etiket → test ve düzeltmeler → görsel kimlik ve yeniden tasarım → tasarım incelemesi düzeltmeleri.
 * Her özellik `flutter analyze` (sorunsuz) ve `flutter test` (tümü geçti) koşulu sağlandıktan sonra commit'lendi.
 * Kullanılan araçlar: Flutter SDK, Xcode ve iOS simülatörü, Firebase CLI ve Emulator Suite, AXe (simülatör otomasyonu), Git/GitHub. Kodlama ve test sürecinde yapay zekâ kodlama asistanı Claude Code kullanıldı; bu commit'ler `Co-Authored-By` satırıyla işaretlidir.
 
-## 10. Karşılaşılan sorunlar ve çözümler
+## 11. Karşılaşılan sorunlar ve çözümler
 
 | Sorun | Çözüm |
 | --- | --- |
@@ -126,14 +142,14 @@ Ekip tek kişiden oluştuğu için organizasyon şemasındaki beş rolün tamam�
 | İki cihaz arasında mesaj ve bildirim testi | İki iOS simülatörü aynı anda, farklı hesaplarla çalıştırıldı |
 | Cihaz saatine bağlı eşitleme hataları | `updatedAt` sunucu saatiyle yazılıyor ve kuralla zorunlu tutuluyor |
 
-## 11. Kısıtlar ve gelecek çalışmalar
+## 12. Kısıtlar ve gelecek çalışmalar
 
 * **Push bildirimi:** Blaze planına geçilip `functions/` dağıtılırsa uygulama kapalıyken de bildirim gider. Gerçek cihazda bunun için APNs anahtarı da gerekir.
 * **Mağaza yayını:** App Store ve Google Play yayını için geliştirici hesabı gerekir (opsiyonel şart).
 * **Görüntü benzerliği:** Fotoğraflardan yapay zekâ ile eşleştirme, kapsam dışı bırakılan ileri sürüm fikri olarak duruyor.
 * **Okul sistemi:** Öğrenci bilgi sistemiyle entegrasyon ve güvenlik biriminin yönetici paneli yapılabilir.
 
-## 12. Süreç boyunca üretilen dosyalar
+## 13. Süreç boyunca üretilen dosyalar
 
 | Dosya / klasör | İçerik |
 | --- | --- |
@@ -144,7 +160,10 @@ Ekip tek kişiden oluştuğu için organizasyon şemasındaki beş rolün tamam�
 | `docs/mimari.md` | Mimari, veri modeli, eşitleme, bildirim akışı, güvenlik |
 | `docs/test-raporu.md` | Otomatik ve elle yapılan testler, düzeltilen hatalar |
 | `docs/tanitim/linkedin-paylasimi.md` | Tanıtım paylaşımı taslağı |
-| `docs/ekran-goruntuleri/` | 13 ekran görüntüsü |
+| `docs/ekran-goruntuleri/` | 15 ekran görüntüsü (açık ve koyu) |
+| `docs/gorsel-kimlik.md` | Görsel kimlik: renk, yazı, ikon, bileşen, illüstrasyon ve logo kuralları |
+| `docs/gorsel-uretim-promptlari.md` | Logo ve illüstrasyonlar için model, prompt ve kredi tablosu |
+| `PRODUCT.md`, `DESIGN.md` | Ürün gerçekleri ve tasarım sistemi |
 | `app/` | Flutter uygulaması, birim/widget testleri, uçtan uca test |
 | `firebase/` | Güvenlik kuralları, indeksler, kural testleri |
 | `functions/` | Cloud Functions (TypeScript) |

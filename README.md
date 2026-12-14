@@ -4,13 +4,13 @@ Kampüste kaybolan ve bulunan eşyaları fotoğraflı ilanlarla buluşturan mobi
 
 **Ders:** Mobile Programming, 2026–2027 Güz
 **Geliştirici:** Azizhan Kaya (1306220029)
-**Platform:** iOS ve Android (Flutter)
+**Platform:** iPhone öncelikli (Flutter; aynı kodla Android)
 
 <p>
-  <img src="docs/ekran-goruntuleri/02-kayip-listesi.png" width="200" alt="Kayıp ilanları">
-  <img src="docs/ekran-goruntuleri/04-ilan-detayi.png" width="200" alt="İlan detayı">
-  <img src="docs/ekran-goruntuleri/06-ilan-haritasi.png" width="200" alt="İlan haritası">
-  <img src="docs/ekran-goruntuleri/11-sohbet.png" width="200" alt="Uygulama içi mesajlaşma">
+  <img src="docs/ekran-goruntuleri/03-eslesme-bandi.png" width="190" alt="Bulundu listesi ve eşleşme bandı">
+  <img src="docs/ekran-goruntuleri/05-eslesme-ekrani.png" width="190" alt="Eşleşme ekranı">
+  <img src="docs/ekran-goruntuleri/04-ilan-detayi.png" width="190" alt="İlan detayı">
+  <img src="docs/ekran-goruntuleri/11-sohbet.png" width="190" alt="Uygulama içi mesajlaşma">
 </p>
 
 ## Özellikler
@@ -33,6 +33,7 @@ Kampüste kaybolan ve bulunan eşyaları fotoğraflı ilanlarla buluşturan mobi
 - **Akıllı eşleştirme:** Kategori, ortak kelime, tarih ve konuma göre benzer ilanları yüzdeyle önerir ve ilan sahiplerine bildirim gönderir.
 - **QR etiket:** Eşyana yapıştırdığın QR'ı okutan kişi sana haber verir ve sohbet başlatır.
 - **Karanlık tema:** Sistem, Açık ve Koyu seçenekleri.
+- **Görsel kimlik:** iPhone'un kendi uygulamaları çizgisinde iOS tasarımı (SF Pro, gruplu listeler, SF Symbols ikonları, tek vurgu mavisi); ayrıntılar [docs/gorsel-kimlik.md](docs/gorsel-kimlik.md) ve [DESIGN.md](DESIGN.md).
 - **Diğerleri:** İlanlar haritası, favoriler, ilan şikâyeti, "teslim edildi" ile ilan kapatma.
 
 ## Teknolojiler
@@ -64,9 +65,9 @@ Emülatördeki örnek hesaplar (şifre `bulgetir123`): `ayse@ogr.iuc.edu.tr`, `m
 
 | Test | Sayı | Komut |
 | --- | --- | --- |
-| Birim ve widget testleri | 266 | `cd app && flutter test` |
+| Birim ve widget testleri | 328 | `cd app && flutter test` |
 | Uçtan uca test (simülatör + emülatör) | 1 senaryo | `cd app && flutter test integration_test -d <simülatör> --dart-define=USE_EMULATOR=true` |
-| Firestore ve Storage güvenlik kuralları | 31 | `firebase emulators:exec --only firestore,storage --project demo-bul-getir "npm test --prefix firebase/test"` |
+| Firestore ve Storage güvenlik kuralları | 34 | `firebase emulators:exec --only firestore,storage --project demo-bul-getir "npm test --prefix firebase/test"` |
 | Cloud Functions | 5 | `npm --prefix functions test` |
 
 Test kapsamı ve elle yapılan simülatör testleri: [docs/test-raporu.md](docs/test-raporu.md).
@@ -86,6 +87,7 @@ docs/         Proje dokümanları, raporlar ve ekran görüntüleri
 - [Kapsam ve iş planı](docs/kapsam-ve-is-plani.md)
 - [Organizasyon şeması ve performans kaydı](docs/organizasyon-semasi.md)
 - [Mimari ve teknik tasarım](docs/mimari.md)
+- [Görsel kimlik](docs/gorsel-kimlik.md) · [Tasarım sistemi (DESIGN.md)](DESIGN.md) · [Görsel üretim prompt'ları](docs/gorsel-uretim-promptlari.md)
 - [Test raporu](docs/test-raporu.md)
 - [Final raporu](docs/final-raporu.md)
 - [Haftalık raporlar](docs/haftalik-raporlar/)
@@ -98,6 +100,8 @@ docs/         Proje dokümanları, raporlar ve ekran görüntüleri
 - [x] Temel özellikler: ilan, fotoğraf, konum, liste ve arama, eşitleme
 - [x] Bildirim ve mesajlaşma
 - [x] Ek özellikler: akıllı eşleştirme, QR etiket, karanlık tema
+- [x] Görsel kimlik ve iOS yeniden tasarımı (eşleşme ekranı dahil)
+- [ ] İllüstrasyonlar ve logo (prompt'lar hazır, üretim onay bekliyor)
 - [x] Testler ve dokümantasyon
 - [ ] Final sunumu, demo videosu ve LinkedIn tanıtım paylaşımı
 

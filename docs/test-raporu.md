@@ -1,20 +1,21 @@
 # Bul-Getir: Test Raporu
 
-**Tarih:** 14 Aralık 2026
+**Tarih:** 14 Aralık 2026 (yeniden tasarım sonrası güncellendi)
 **Test ortamı:** macOS 26, Xcode 26.3, Flutter 3.50.3, iPhone 17 Pro ve iPhone 17 simülatörleri (iOS 26), Firebase Emulator Suite ve gerçek Firebase projesi (`bul-getir-app`)
 
 ## 1. Özet
 
 | Test türü | Sayı | Sonuç |
 | --- | --- | --- |
-| Birim testleri (`app/test/unit`) | 182 | Geçti |
-| Widget testleri (`app/test/widget`) | 84 | Geçti |
+| Birim testleri (`app/test/unit`) | 200 | Geçti |
+| Widget testleri (`app/test/widget`) | 128 | Geçti |
 | Uçtan uca entegrasyon testi (`app/integration_test`) | 1 senaryo, 8 adım | Geçti (simülatörde 7 sn) |
-| Firestore güvenlik kuralı testleri (`firebase/test`) | 26 | Geçti |
+| Firestore güvenlik kuralı testleri (`firebase/test`) | 29 | Geçti |
 | Storage güvenlik kuralı testleri | 5 | Geçti |
 | Cloud Functions testleri (`functions/src`) | 5 | Geçti |
 | Statik analiz (`flutter analyze`) | – | Sorun yok |
 | Elle simülatör testi | 24 senaryo | 24 başarılı (aşağıda) |
+| Tasarım incelemesi (bağımsız) | 25 ekran, 2 düzeltme turu | Düzeltmeler uygulandı (bölüm 6) |
 
 ## 2. Otomatik testler
 
@@ -99,7 +100,34 @@ Giriş/kayıt formları, tanıtım ekranı, Kayıp/Bulundu listeleri, harita, il
 | Profil rozeti yeni mesajı iki kez sayıyordu | Rozette mesaj bildirimleri hariç tutuluyor | `Profil sekmesi rozetinde…` |
 | Simülatörde galeriden QR okuma "başka görsel dene" diyordu | Açıklayıcı mesaj ve elle giriş penceresi | `Galeriden QR okuma desteklenmediğinde…` |
 
-## 5. Bilinen kısıtlar
+## 5. Kod incelemesi ve sonradan düzeltilen hatalar
+
+Bağımsız bir kod incelemesi modüller arası hataları aradı. Bulunanlar düzeltildi ve testlerle korundu:
+
+* Yeni açılan sohbette karşı tarafın mesajlarının görünmemesi (dinleyici yeniden başlatılıyor, kural sohbet kimliğine dayanıyor)
+* Kayıtta adın e-posta önekiyle ezilmesi
+* Oturum açma/kapama geçişlerinin sıraya alınmaması
+* Başka cihazda değişen fotoğrafın eski kopyasının yeniden yüklenmesi
+* Çıkışta bildirim jetonunun bir sonraki hesaba geçmesi
+* Taslaktan yayımlanan ilanın eski tarihte kalması
+* Sohbet kimliğinin başka bir kullanıcı çifti tarafından önceden alınabilmesi
+* İlk açılışta sunucu çekmesi başarısız olursa listenin 15 saniye boş kalması (artık 2 ve 5 saniyede yeniden deneniyor)
+
+## 6. Tasarım incelemesi
+
+Yeni görsel kimlik iPhone 17 Pro simülatöründe açık ve koyu temada 25 ekranla incelendi. Bulunan ve düzeltilenler:
+
+* Eşleşme ekranında yüzde ile fotoğrafın çakışması
+* Eşleşme bandında yer tutucunun fotoğrafı kapatması
+* Yer bilgisi olmayan ilanda kategori adının yer gibi gösterilmesi
+* Koyu temada fotoğraf üstündeki durum çubuğunun okunmaması
+* SF başlıklarında eski harf aralıkları
+* Koyu temada dolu düğmelerin kontrastının 4,5:1'in altında kalması
+* Formda iki ayrı yayınla eylemi
+* Fotoğrafsız ilan detayında ikonun düğmelerle çakışması
+* Profilde ikinci bir mavi tonu
+
+## 7. Bilinen kısıtlar
 
 - **Simülatörde test edilemeyenler:** kamera ile fotoğraf ve QR okutma (gerçek cihazda çalışır; simülatörde galeri ve elle giriş kullanılır) ve FCM push (APNs yok; yerel bildirimler çalışır).
 - **Uygulama kapalıyken push bildirimi:** Cloud Function'ın dağıtılması gerekir, bu da Blaze planı ister. Spark planında bildirimler uygulama açıkken ve açılışta gelir.
