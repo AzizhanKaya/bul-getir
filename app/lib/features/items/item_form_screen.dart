@@ -546,7 +546,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       ),
       KeyedSubtree(
         key: _categoryKey,
-        child: const SectionHeader('Kategori', padding: EdgeInsets.fromLTRB(20, Gap.lg, 20, 6)),
+        child: const SectionHeader('Kategori', padding: EdgeInsets.fromLTRB(Gap.page + Gap.lg, Gap.lg, 20, 6)),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.lg),

@@ -51,8 +51,8 @@ class AppIcons {
   static const IconData found = CupertinoIcons.archivebox_fill;
   static const IconData resolved = CupertinoIcons.checkmark_seal_fill;
   static const IconData match = CupertinoIcons.sparkles;
-  static const IconData place = CupertinoIcons.location;
-  static const IconData placeFill = CupertinoIcons.location_solid;
+  static const IconData place = CupertinoIcons.placemark;
+  static const IconData placeFill = CupertinoIcons.placemark_fill;
   static const IconData myLocation = CupertinoIcons.location_fill;
   static const IconData campus = CupertinoIcons.building_2_fill;
   static const IconData date = CupertinoIcons.calendar;

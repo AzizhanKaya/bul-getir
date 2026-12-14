@@ -6,6 +6,8 @@
 
 ios
 
+Yalnızca iPhone (iPad hedeflenmez; iPad'de uyumluluk modunda çalışır). Android'e aynı kodla çıkar.
+
 ## Users
 
 İstanbul Üniversitesi-Cerrahpaşa Avcılar Yerleşkesi'ndeki öğrenciler, akademik ve idari personel ile kampüs güvenlik birimi.
