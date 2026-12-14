@@ -45,7 +45,7 @@ Sistem yazı ailesi **SF Pro** kullanılır (iOS'ta otomatik), iOS metin stiller
 | Body | 17 / 22 | Regular | Gövde metni, form alanları |
 | Subheadline | 15 / 20 | Regular | Yer adı, mesaj önizlemesi |
 | Footnote | 13 / 18 | Regular | Tarih, bölüm başlıkları, açıklamalar |
-| Caption | 12 / 11 | Regular–Semibold | Etiketler |
+| Caption 1 / 2 | 12 / 11 | Regular–Semibold | Etiketler |
 
 ## 4. İkonlar
 
@@ -72,7 +72,7 @@ Sekme ikonları: Kayıp = büyüteç, Bulundu = kayıp eşya kutusu, Profil = ki
 | Gruplu liste | `core/widgets/grouped.dart` | iOS Ayarlar gibi; renkli kare ikonlar |
 | İlan satırı | `core/widgets/item_card.dart` | 80 pt fotoğraf, başlık, yer, etiket, tarih |
 | Etiketler | `core/widgets/badges.dart` | Kayıp, Bulundu, Teslim edildi, %benzer |
-| Eşleşme bandı | `core/widgets/match_banner.dart` | Uygulamanın imza anı, çivit zemin |
+| Eşleşme bandı | `core/widgets/match_banner.dart` | Uygulamanın imza anı: açık çivit zemin, çivit yazı ve yüzde |
 | İçerik yok | `core/widgets/empty_state.dart` | İllüstrasyon yuvası + başlık + eylem |
 | Diyaloglar | `core/widgets/ios_dialogs.dart` | iOS uyarı ve eylem sayfası |
 | Sekme çubuğu | `features/shell/home_shell.dart` | Yarı saydam iOS sekme çubuğu |

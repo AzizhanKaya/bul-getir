@@ -716,7 +716,16 @@ class _PhotoHeader extends StatelessWidget {
             children: [
               Hero(
                 tag: 'item-photo-${item.id}',
-                child: ItemPhoto(item: item, borderRadius: 0, iconSize: 56),
+                child: item.hasPhoto
+                    ? ItemPhoto(item: item, borderRadius: 0, iconSize: 56)
+                    // Fotoğraf yoksa ikon, üstteki düğmelerin altındaki alanda ortalanır.
+                    : ColoredBox(
+                        color: AppPalette.of(context).isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE9E9EE),
+                        child: Padding(
+                          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + Gap.minTap),
+                          child: ItemPhoto(item: item, borderRadius: 0, iconSize: 56),
+                        ),
+                      ),
               ),
               // İşlevsel karartma: durum çubuğu ve gezinme düğmeleri her
               // fotoğrafta okunur kalsın.

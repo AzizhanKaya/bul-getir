@@ -1,0 +1,546 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T18:21:09+00:00",
+  "title": "Design System: Bul-Getir",
+  "extensions": {
+    "source": "app/lib/core/theme/app_theme.dart (AppPalette.light/.dark, AppText, Gap)",
+    "colorMeta": {
+      "campus-blue": {
+        "role": "primary",
+        "displayName": "Campus Blue",
+        "canonical": "#2563EB",
+        "dark": "#4A8CFF",
+        "tonalRamp": [
+          "#0B1E4A",
+          "#12307A",
+          "#1D4FC4",
+          "#2563EB",
+          "#4A8CFF",
+          "#8FB5FF",
+          "#C9DAFC",
+          "#E8EFFD"
+        ],
+        "note": "tintFill stays #2563EB in dark for 4.5:1 under white."
+      },
+      "campus-blue-pressed": {
+        "role": "primary",
+        "displayName": "Campus Blue Pressed",
+        "canonical": "#1D4FC4",
+        "dark": "#6FA3FF",
+        "tonalRamp": [
+          "#0B1E4A",
+          "#12307A",
+          "#1D4FC4",
+          "#2563EB",
+          "#4A8CFF",
+          "#8FB5FF",
+          "#C9DAFC",
+          "#E8EFFD"
+        ]
+      },
+      "campus-blue-wash": {
+        "role": "primary",
+        "displayName": "Campus Blue Wash",
+        "canonical": "#E8EFFD",
+        "dark": "#14264A",
+        "tonalRamp": [
+          "#0B1E4A",
+          "#12307A",
+          "#1D4FC4",
+          "#2563EB",
+          "#4A8CFF",
+          "#8FB5FF",
+          "#C9DAFC",
+          "#E8EFFD"
+        ]
+      },
+      "lost-ember": {
+        "role": "secondary",
+        "displayName": "Lost Ember",
+        "canonical": "#C2410C",
+        "dark": "#FF9F0A",
+        "tonalRamp": [
+          "#3A1405",
+          "#6B2408",
+          "#9A330A",
+          "#C2410C",
+          "#E8661F",
+          "#F59A5C",
+          "#FAC9A3",
+          "#FFF0E5"
+        ]
+      },
+      "lost-ember-wash": {
+        "role": "secondary",
+        "displayName": "Lost Ember Wash",
+        "canonical": "#FFF0E5",
+        "dark": "#3A2510",
+        "tonalRamp": []
+      },
+      "found-teal": {
+        "role": "secondary",
+        "displayName": "Found Teal",
+        "canonical": "#0E7490",
+        "dark": "#5AC8E0",
+        "tonalRamp": [
+          "#05252E",
+          "#094A5B",
+          "#0B5E74",
+          "#0E7490",
+          "#2A9BB8",
+          "#5AC8E0",
+          "#A5E2EF",
+          "#E2F5F9"
+        ]
+      },
+      "found-teal-wash": {
+        "role": "secondary",
+        "displayName": "Found Teal Wash",
+        "canonical": "#E2F5F9",
+        "dark": "#0F2E36",
+        "tonalRamp": []
+      },
+      "returned-green": {
+        "role": "secondary",
+        "displayName": "Returned Green",
+        "canonical": "#15803D",
+        "dark": "#30D158",
+        "tonalRamp": [
+          "#062A14",
+          "#0B4A23",
+          "#106530",
+          "#15803D",
+          "#22A653",
+          "#30D158",
+          "#9EE8B4",
+          "#E6F5EB"
+        ]
+      },
+      "returned-green-wash": {
+        "role": "secondary",
+        "displayName": "Returned Green Wash",
+        "canonical": "#E6F5EB",
+        "dark": "#10301B",
+        "tonalRamp": []
+      },
+      "match-indigo": {
+        "role": "tertiary",
+        "displayName": "Match Indigo",
+        "canonical": "#4F46E5",
+        "dark": "#8E8BFF",
+        "tonalRamp": [
+          "#17144A",
+          "#2A2486",
+          "#3B34B8",
+          "#4F46E5",
+          "#6E68F0",
+          "#8E8BFF",
+          "#C7C5FD",
+          "#EEEFFE"
+        ]
+      },
+      "match-indigo-wash": {
+        "role": "tertiary",
+        "displayName": "Match Indigo Wash",
+        "canonical": "#EEEFFE",
+        "dark": "#221F4D",
+        "tonalRamp": []
+      },
+      "danger-red": {
+        "role": "neutral",
+        "displayName": "Danger Red",
+        "canonical": "#DC2626",
+        "dark": "#FF453A",
+        "tonalRamp": []
+      },
+      "danger-red-wash": {
+        "role": "neutral",
+        "displayName": "Danger Red Wash",
+        "canonical": "#FDECEC",
+        "dark": "#3D1513",
+        "tonalRamp": []
+      },
+      "toggle-green": {
+        "role": "neutral",
+        "displayName": "Toggle Green",
+        "canonical": "#34C759",
+        "dark": "#30D158",
+        "tonalRamp": []
+      },
+      "grouped-gray": {
+        "role": "neutral",
+        "displayName": "Grouped Gray",
+        "canonical": "#F2F2F7",
+        "dark": "#000000",
+        "tonalRamp": []
+      },
+      "plain-white": {
+        "role": "neutral",
+        "displayName": "Plain White",
+        "canonical": "#FFFFFF",
+        "dark": "#000000",
+        "tonalRamp": [],
+        "note": "Also the grouped cell; dark cell #1C1C1E, elevated #2C2C2E."
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#000000",
+        "dark": "#FFFFFF",
+        "tonalRamp": []
+      },
+      "secondary-ink": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "#6B6B70",
+        "dark": "#A1A1A8",
+        "tonalRamp": []
+      },
+      "tertiary-ink": {
+        "role": "neutral",
+        "displayName": "Tertiary Ink",
+        "canonical": "#9C9CA1",
+        "dark": "#6E6E74",
+        "tonalRamp": []
+      },
+      "placeholder-ink": {
+        "role": "neutral",
+        "displayName": "Placeholder Ink",
+        "canonical": "#737378",
+        "dark": "#8E8E94",
+        "tonalRamp": []
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#C6C6C8",
+        "dark": "#38383A",
+        "tonalRamp": []
+      },
+      "system-fill": {
+        "role": "neutral",
+        "displayName": "System Fill",
+        "canonical": "#78788033",
+        "dark": "#7878805C",
+        "tonalRamp": []
+      },
+      "tertiary-fill": {
+        "role": "neutral",
+        "displayName": "Tertiary Fill",
+        "canonical": "#7676801F",
+        "dark": "#7676803D",
+        "tonalRamp": []
+      },
+      "photo-placeholder": {
+        "role": "neutral",
+        "displayName": "Photo Placeholder",
+        "canonical": "#E9E9EE",
+        "dark": "#2C2C2E",
+        "tonalRamp": []
+      },
+      "incoming-bubble": {
+        "role": "neutral",
+        "displayName": "Incoming Bubble",
+        "canonical": "#E9E9EB",
+        "dark": "#26262A",
+        "tonalRamp": []
+      },
+      "count-badge-red": {
+        "role": "neutral",
+        "displayName": "Count Badge Red",
+        "canonical": "#FF3B30",
+        "dark": "#FF3B30",
+        "tonalRamp": [],
+        "note": "iOS system red for unread counts, distinct from danger."
+      }
+    },
+    "typographyMeta": {
+      "large-title": {
+        "displayName": "Large Title",
+        "purpose": "Tab and top-level titles, collapsing into the nav bar."
+      },
+      "title1": {
+        "displayName": "Title 1",
+        "purpose": "Wordmark; match percentage on the match screen."
+      },
+      "title2": {
+        "displayName": "Title 2",
+        "purpose": "In-screen headings on detail views."
+      },
+      "title3": {
+        "displayName": "Title 3",
+        "purpose": "Empty-state titles, match headline, banner percentage."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Listing titles, nav titles, button labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Cell titles, fields, messages, plain buttons."
+      },
+      "callout": {
+        "displayName": "Callout",
+        "purpose": "Secondary paragraphs."
+      },
+      "subheadline": {
+        "displayName": "Subheadline",
+        "purpose": "Places, previews, subtitles, chip labels."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Dates, grouped headers and footers, field help."
+      },
+      "caption1": {
+        "displayName": "Caption 1",
+        "purpose": "Dense tag labels."
+      },
+      "caption2": {
+        "displayName": "Caption 2",
+        "purpose": "Tab-bar and count badges."
+      }
+    },
+    "shadows": [],
+    "translucency": [
+      {
+        "name": "bar-page",
+        "value": "page background at 94% opacity",
+        "purpose": "Large-title and inline nav bars."
+      },
+      {
+        "name": "bar-tab",
+        "value": "#F9F9F9 / #161618 at 94%",
+        "purpose": "Tab bar."
+      },
+      {
+        "name": "bar-bottom-action",
+        "value": "grouped background at 96% + 0.5pt top hairline",
+        "purpose": "Pinned form and match actions."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press-fade",
+        "value": "opacity 0.55, 120ms",
+        "purpose": "Chip press feedback."
+      },
+      {
+        "name": "state-ease",
+        "value": "180ms ease-out",
+        "purpose": "Chip selected-state color change."
+      },
+      {
+        "name": "page-ease",
+        "value": "320ms easeOutCubic",
+        "purpose": "Onboarding paging."
+      },
+      {
+        "name": "scroll-into-view",
+        "value": "250ms ease-out",
+        "purpose": "Form field reveal."
+      },
+      {
+        "name": "match-sparkle-entrance",
+        "value": "200ms, scale 0.4 to 1, easeOutBack",
+        "purpose": "Sparkles above the match percentage; skipped under Reduce Motion."
+      },
+      {
+        "name": "reduce-motion",
+        "value": "MediaQuery.disableAnimationsOf -> Duration.zero",
+        "purpose": "All list and entrance animations honor Reduce Motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "iphone-portrait",
+        "value": "single layout; iPhone only"
+      }
+    ],
+    "illustrationSlots": {
+      "path": "app/assets/illustrations/<slot>.png",
+      "status": "not generated; glyph fallback renders in place",
+      "slots": [
+        "onboarding_lost",
+        "onboarding_found",
+        "onboarding_match (style anchor)",
+        "empty_lost",
+        "empty_found",
+        "empty_search",
+        "empty_messages",
+        "empty_notifications",
+        "empty_tags",
+        "empty_favorites",
+        "match",
+        "tag_found"
+      ],
+      "fallback": "circle 62% of slot height, semantic tint at 12% (else tertiary fill), glyph at 46% of circle",
+      "prompts": "docs/gorsel-uretim-promptlari.md",
+      "palette": [
+        "#2563EB",
+        "#4F46E5",
+        "#F28C38",
+        "#1FA2C4",
+        "#34C759",
+        "#8E8E93",
+        "#D1D1D6",
+        "#F2F2F7",
+        "#1C1C1E"
+      ],
+      "logo": {
+        "asset": "app/assets/illustrations/logo.png",
+        "interim": "white filled map pin on #2563EB, superellipse 22.5%"
+      }
+    },
+    "tileIconHues": {
+      "note": "iOS Settings-style 29pt TileIcon fills, iOS system hues, used only inside TileIcon",
+      "values": [
+        "#2563EB",
+        "#FF2D55",
+        "#8E8E93",
+        "#34C759",
+        "#FF3B30",
+        "#30B0C7",
+        "#FF9500",
+        "#5856D6",
+        "#636366"
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "Filled Button",
+      "kind": "button",
+      "refersTo": "button-filled",
+      "description": "Primary action; one per screen, usually in the bottom action bar.",
+      "html": "<button class=\"ds-btn-filled\">Mesaj gönderin</button>",
+      "css": ".ds-btn-filled{font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;height:50px;padding:0 20px;min-width:64px;border:none;border-radius:14px;background:#2563EB;color:#fff;font-size:17px;font-weight:600;letter-spacing:-0.43px;cursor:pointer;transition:background .12s}.ds-btn-filled:hover{background:#2563EB}.ds-btn-filled:active{background:#1D4FC4}.ds-btn-filled:focus-visible{outline:2px solid #2563EB;outline-offset:2px}.ds-btn-filled:disabled{background:rgba(120,120,128,.2);color:#9C9CA1}"
+    },
+    {
+      "name": "Gray Button",
+      "kind": "button",
+      "refersTo": "button-gray",
+      "description": "Secondary action beside a filled button.",
+      "html": "<button class=\"ds-btn-gray\">İlanı görüntüleyin</button>",
+      "css": ".ds-btn-gray{font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;height:50px;padding:0 20px;border:none;border-radius:14px;background:rgba(118,118,128,.12);color:#2563EB;font-size:17px;font-weight:600;letter-spacing:-0.43px;cursor:pointer}.ds-btn-gray:hover{background:rgba(118,118,128,.16)}.ds-btn-gray:active{background:rgba(120,120,128,.2)}.ds-btn-gray:focus-visible{outline:2px solid #2563EB;outline-offset:2px}"
+    },
+    {
+      "name": "Capsule Chip",
+      "kind": "chip",
+      "refersTo": "capsule-chip",
+      "description": "Category filter chip; selected state fills with Campus Blue.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\">Elektronik</button><button class=\"ds-chip ds-chip-on\">Cüzdan</button></div>",
+      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;height:34px;padding:0 14px;border:none;border-radius:999px;background:rgba(118,118,128,.12);color:#000;font-size:15px;font-weight:500;letter-spacing:-0.23px;cursor:pointer;transition:background .18s ease-out,opacity .12s}.ds-chip:hover{background:rgba(118,118,128,.16)}.ds-chip:active{opacity:.55}.ds-chip:focus-visible{outline:2px solid #2563EB;outline-offset:2px}.ds-chip-on{background:#2563EB;color:#fff;font-weight:600}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "Native iOS search field on tertiary fill.",
+      "html": "<label class=\"ds-search\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#6B6B70\" stroke-width=\"2\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-5-5\"/></svg><input placeholder=\"Kayıp ilanlarda arayın\"></label>",
+      "css": ".ds-search{font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;display:flex;align-items:center;gap:6px;height:36px;padding:0 8px;border-radius:10px;background:rgba(118,118,128,.12)}.ds-search input{flex:1;border:none;background:transparent;font:inherit;font-size:17px;letter-spacing:-0.43px;color:#000;outline:none}.ds-search input::placeholder{color:#737378}.ds-search:focus-within{box-shadow:inset 0 0 0 1.5px #2563EB}.ds-search:hover{background:rgba(118,118,128,.16)}"
+    },
+    {
+      "name": "Listing Row",
+      "kind": "card",
+      "refersTo": "item-row-thumb",
+      "description": "Dense photo-first listing row with type tag and relative date.",
+      "html": "<a class=\"ds-row\" href=\"#\"><span class=\"ds-thumb\"></span><span class=\"ds-row-text\"><b>Kulaklık</b><span class=\"ds-place\">Kütüphane 2. kat</span><span class=\"ds-meta\"><span class=\"ds-tag ds-tag-lost\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"11\" cy=\"11\" r=\"6\"/><path d=\"M20 20l-4.5-4.5\"/></svg>Kayıp</span>Dün</span></span></a>",
+      "css": ".ds-row{font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;display:flex;gap:12px;padding-left:16px;text-decoration:none;color:#000;background:#fff}.ds-row:hover{background:#fafafa}.ds-row:active{background:rgba(120,120,128,.2)}.ds-row:focus-visible{outline:2px solid #2563EB}.ds-thumb{flex:none;width:80px;height:80px;margin:12px 0;border-radius:8px;background:#E9E9EE}.ds-row-text{flex:1;display:flex;flex-direction:column;padding:12px 16px 12px 0;border-bottom:.5px solid #C6C6C8}.ds-row-text b{font-size:17px;font-weight:600;letter-spacing:-0.43px}.ds-place{margin-top:3px;font-size:15px;color:#6B6B70}.ds-meta{margin-top:8px;display:flex;gap:8px;align-items:center;font-size:13px;color:#6B6B70}.ds-tag{display:inline-flex;gap:3px;align-items:center;padding:2px 6px;border-radius:6px;font-size:12px;font-weight:600}.ds-tag-lost{background:#FFF0E5;color:#C2410C}"
+    },
+    {
+      "name": "Type Tags",
+      "kind": "chip",
+      "refersTo": "type-tag-lost",
+      "description": "Lost / Found / Returned / match-percentage tags; the only home of semantic color in lists.",
+      "html": "<div class=\"ds-tags\"><span class=\"ds-t ds-lost\">Kayıp</span><span class=\"ds-t ds-found\">Bulundu</span><span class=\"ds-t ds-ret\">Teslim edildi</span><span class=\"ds-t ds-match\">%82 benzer</span></div>",
+      "css": ".ds-tags{font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;display:flex;gap:8px}.ds-t{padding:3px 8px;border-radius:6px;font-size:13px;font-weight:600;letter-spacing:-0.08px}.ds-lost{background:#FFF0E5;color:#C2410C}.ds-found{background:#E2F5F9;color:#0E7490}.ds-ret{background:#E6F5EB;color:#15803D}.ds-match{background:#EEEFFE;color:#4F46E5}.ds-t:hover,.ds-t:active,.ds-t:focus-visible{filter:none}"
+    },
+    {
+      "name": "Match Banner",
+      "kind": "custom",
+      "refersTo": "match-banner",
+      "description": "Signature: top-of-list indigo-wash banner announcing a match until opened.",
+      "html": "<a class=\"ds-match-banner\" href=\"#\"><span class=\"ds-mb-thumbs\"><i></i><i></i></span><span class=\"ds-mb-text\"><b><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z\"/><path d=\"M19 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1z\"/></svg>Eşleşme bulundu</b><span>Kahverengi deri cüzdan · Yemekhane</span></span><strong>%95</strong></a>",
+      "css": ".ds-match-banner{font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;display:flex;align-items:center;gap:12px;margin:8px 16px;padding:12px;border-radius:14px;background:#EEEFFE;color:#000;text-decoration:none}.ds-match-banner:hover{background:#E6E7FD}.ds-match-banner:active{background:#DCDDFC}.ds-match-banner:focus-visible{outline:2px solid #2563EB;outline-offset:2px}.ds-mb-thumbs{position:relative;flex:none;width:64px;height:48px}.ds-mb-thumbs i{position:absolute;width:40px;height:40px;border-radius:7px;background:#E9E9EE;border:2px solid #EEEFFE}.ds-mb-thumbs i:first-child{left:0;top:0}.ds-mb-thumbs i:last-child{right:0;bottom:0}.ds-mb-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ds-mb-text b{display:flex;gap:4px;align-items:center;color:#4F46E5;font-size:17px;font-weight:600;letter-spacing:-0.43px}.ds-mb-text span{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-match-banner strong{color:#4F46E5;font-size:20px;font-weight:700}"
+    },
+    {
+      "name": "Grouped Section",
+      "kind": "custom",
+      "refersTo": "grouped-cell",
+      "description": "iOS Settings-style inset grouped list with tile icons and chevrons.",
+      "html": "<div class=\"ds-group\"><div class=\"ds-gh\">HESAP</div><div class=\"ds-gs\"><a class=\"ds-gt\" href=\"#\"><span class=\"ds-ti\" style=\"background:#2563EB\"></span><span>İlanlarım</span><em>4</em></a><a class=\"ds-gt\" href=\"#\"><span class=\"ds-ti\" style=\"background:#FF2D55\"></span><span>Favoriler</span><em></em></a></div></div>",
+      "css": ".ds-group{font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;background:#F2F2F7;padding:8px 16px 20px}.ds-gh{padding:0 0 6px 16px;font-size:13px;color:#6B6B70}.ds-gs{background:#fff;border-radius:10px;overflow:hidden}.ds-gt{display:flex;align-items:center;gap:16px;padding:10px 14px 10px 16px;min-height:44px;box-sizing:border-box;color:#000;text-decoration:none;font-size:17px;letter-spacing:-0.43px}.ds-gt+.ds-gt{box-shadow:inset 62px 0 0 #fff,inset 0 .5px 0 #C6C6C8}.ds-gt span:nth-child(2){flex:1}.ds-gt em{font-style:normal;color:#6B6B70}.ds-gt em::after{content:'›';margin-left:8px;color:#C4C4C7;font-size:20px}.ds-gt:hover{background:#fafafa}.ds-gt:active{background:rgba(120,120,128,.2)}.ds-gt:focus-visible{outline:2px solid #2563EB;outline-offset:-2px}.ds-ti{flex:none;width:29px;height:29px;border-radius:7px}"
+    },
+    {
+      "name": "Message Bubbles",
+      "kind": "custom",
+      "refersTo": "message-bubble-mine",
+      "description": "iOS Messages bubbles; yours in Campus Blue Fill, theirs in system gray.",
+      "html": "<div class=\"ds-chat\"><p class=\"ds-b ds-theirs\">Merhaba, cüzdan sizde mi?</p><p class=\"ds-b ds-mine\">Evet, yemekhane girişinde buluşabiliriz.</p></div>",
+      "css": ".ds-chat{font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;display:flex;flex-direction:column;gap:10px;padding:16px;background:#fff}.ds-b{margin:0;max-width:75%;padding:7px 12px;border-radius:18px;font-size:17px;line-height:22px;letter-spacing:-0.43px}.ds-theirs{align-self:flex-start;background:#E9E9EB;color:#000;border-bottom-left-radius:6px}.ds-mine{align-self:flex-end;background:#2563EB;color:#fff;border-bottom-right-radius:6px}.ds-b:hover,.ds-b:active,.ds-b:focus-visible{outline:none}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Native Neighbor",
+    "overview": "Bul-Getir is built to sit on the home screen next to Find My, Reminders and Wallet and not look like a guest. It speaks the platform's own vocabulary (system backgrounds, inset grouped lists, 0.5 pt hairlines, SF Pro text styles, Cupertino navigation and sheets) and adds exactly one opinion of its own: a single campus blue for every interactive element. Everything else that carries color carries meaning: ember for Lost, teal for Found, green for Returned, and indigo held back for the one moment the product is remembered by, the match.\n\nDensity comes from Turkish listing apps (Sahibinden, letgo): the Lost and Found tabs are flat, photo-first rows with 80 pt thumbnails, not airy cards. Craft comes from Apple: optical alignment of section headers to cell text, tap targets never under 44 pt, separators that start at the text column, and a full dark appearance tuned for contrast rather than inverted. Daylight outdoor use on campus makes the light appearance primary.\n\nThe world rejects two category defaults: the \"startup template\" (custom display font, shadowed cards, mascot) and the \"government office\" (gray forms, cold and bureaucratic). It is also not childish, not ornamental.",
+    "keyCharacteristics": [
+      "System-native chrome: large titles that collapse on scroll, translucent nav and tab bars, Cupertino alerts and action sheets.",
+      "One interactive color (campus blue); semantic colors appear only inside tags, icons and the match surfaces.",
+      "Flat: no card shadows, no glass panels, depth by tonal layering only.",
+      "SF Symbols line icons (CupertinoIcons) at one weight, extended by four hand-drawn glyphs at the same stroke.",
+      "Illustrations are an empty-state, onboarding and match-moment device only, with a defined slot system and icon fallbacks."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Anything you can tap that is not a semantic tag is Campus Blue. No second interactive hue, no colored buttons per feature.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning-Only Rule",
+        "body": "Ember, teal, green and indigo never decorate. They appear only on the tag, icon or surface that names their state, and Lost/Found is always carried by icon and label text as well as color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Indigo Is Earned Rule",
+        "body": "Indigo appears only when the matcher has produced a match. If a screen shows indigo without a match on it, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The System Ramp Rule",
+        "body": "Every text style comes from `AppText`; no ad-hoc sizes. Weight carries hierarchy before size does.",
+        "section": "typography"
+      },
+      {
+        "name": "The Turkish Upper Rule",
+        "body": "Uppercase is only ever produced with `trUpper` (i to İ, ı to I), and only for grouped section headers, the iOS convention.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Lift Rule",
+        "body": "Cards, rows, banners and buttons sit flat on their background. Elevation is a background-tone change, never a drop shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every color from `AppPalette.of(context)` and every text style from `AppText`.",
+      "**Do** use Campus Blue (#2563EB / #4A8CFF) for every interactive element, and Campus Blue Fill (#2563EB) under white text in both appearances.",
+      "**Do** carry Lost/Found with icon and label as well as color, on a 6 pt wash tag.",
+      "**Do** reserve Match Indigo (#4F46E5 / #8E8BFF) for match surfaces only.",
+      "**Do** keep the primary action in the nav bar (blue plus) and pin form actions to the bottom action bar.",
+      "**Do** use native Cupertino navigation, alerts, action sheets, search field and list sections before building a custom equivalent.",
+      "**Do** keep tap targets at 44 pt or more and separators at 0.5 pt starting at the text column.",
+      "**Do** ship every illustration slot with its glyph fallback and gate entrance motion on Reduce Motion."
+    ],
+    "donts": [
+      "**Don't** add drop shadows, glass panels or decorative gradients to cards, rows, banners or buttons (the No Lift Rule); the only gradients are the native-style monogram avatar and a legibility scrim over detail photos.",
+      "**Don't** bundle a custom font or set `fontFamily`; SF Pro is the brand face.",
+      "**Don't** use Material icons or icon glyphs from other sets; extend `AppIcons` or `CustomGlyph` at the same stroke.",
+      "**Don't** introduce a floating action button; the FAB theme in `app_theme.dart` is unused scaffolding, not a component.",
+      "**Don't** put illustrations in lists, forms or detail screens; they belong to empty states, onboarding and the match moment.",
+      "**Don't** draw people, hands, faces, text or mascots in illustrations or the logo.",
+      "**Don't** use semantic colors decoratively, or indigo anywhere a match is not present.",
+      "**Don't** add eyebrow/kicker labels above titles; the only uppercase text is the grouped section header."
+    ]
+  }
+}

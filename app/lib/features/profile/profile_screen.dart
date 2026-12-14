@@ -105,7 +105,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 : null,
             children: [
               GroupedTile(
-                leading: TileIcon.icon(AppIcons.list, color: const Color(0xFF007AFF)),
+                leading: TileIcon.icon(AppIcons.list, color: const Color(0xFF2563EB)),
                 title: 'İlanlarım',
                 value: count(_mine.length),
                 onTap: () => context.push('/my-items'),

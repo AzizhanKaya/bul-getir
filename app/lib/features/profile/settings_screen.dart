@@ -157,7 +157,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: user == null ? null : _editName,
               ),
               GroupedTile(
-                leading: TileIcon.icon(AppIcons.mail, color: const Color(0xFF007AFF)),
+                leading: TileIcon.icon(AppIcons.mail, color: const Color(0xFF2563EB)),
                 title: 'Okul e-postası',
                 subtitle: user?.email ?? '',
               ),

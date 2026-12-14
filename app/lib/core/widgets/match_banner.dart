@@ -61,7 +61,7 @@ class MatchBanner extends StatelessWidget {
                       return Stack(
                         children: [
                           if (back != null)
-                            Positioned(left: 0, top: 0, child: _Thumb(item: back, ring: p.matchSoft)),
+                            Positioned(left: 0, top: 0, child: _Thumb(item: back, ring: p.matchSoft, back: true)),
                           Positioned(right: 0, bottom: 0, child: _Thumb(item: front, ring: p.matchSoft)),
                         ],
                       );
@@ -109,16 +109,27 @@ class MatchBanner extends StatelessWidget {
 }
 
 class _Thumb extends StatelessWidget {
-  const _Thumb({required this.item, required this.ring});
+  const _Thumb({required this.item, required this.ring, this.back = false});
   final Item item;
   final Color ring;
 
+  /// Arkadaki kart: fotoğrafı yoksa ikon çizilmez (yarısı görünen ikon
+  /// kenarda anlamsız bir iz bırakır); düz dolgu kalır.
+  final bool back;
+
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(color: ring, borderRadius: BorderRadius.circular(9)),
-      child: ItemPhoto(item: item, size: 40, borderRadius: 7),
+      child: back && !item.hasPhoto
+          ? Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: p.tertiaryFill, borderRadius: BorderRadius.circular(7)),
+            )
+          : ItemPhoto(item: item, size: 40, borderRadius: 7),
     );
   }
 }
