@@ -366,7 +366,7 @@ class _CategoryPicker extends StatelessWidget {
                     height: 34,
                     padding: const EdgeInsets.symmetric(horizontal: Gap.md),
                     decoration: BoxDecoration(
-                      color: c.id == selected ? p.tint : p.tertiaryFill,
+                      color: c.id == selected ? p.tintFill : p.tertiaryFill,
                       borderRadius: BorderRadius.circular(17),
                     ),
                     child: Row(

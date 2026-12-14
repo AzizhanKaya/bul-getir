@@ -52,13 +52,20 @@ class MatchBanner extends StatelessWidget {
                   SizedBox(
                     width: 64,
                     height: 48,
-                    child: Stack(
-                      children: [
-                        if (mine != null)
-                          Positioned(left: 0, top: 0, child: _Thumb(item: mine!, ring: p.matchSoft)),
-                        Positioned(right: 0, bottom: 0, child: _Thumb(item: theirs, ring: p.matchSoft)),
-                      ],
-                    ),
+                    child: Builder(builder: (context) {
+                      // Fotoğrafı olan ilan önde durur; yer tutucu gerçek fotoğrafı kapatmasın.
+                      final m = mine;
+                      final theirsFront = m == null || theirs.hasPhoto || !m.hasPhoto;
+                      final front = theirsFront ? theirs : m;
+                      final back = theirsFront ? m : theirs;
+                      return Stack(
+                        children: [
+                          if (back != null)
+                            Positioned(left: 0, top: 0, child: _Thumb(item: back, ring: p.matchSoft)),
+                          Positioned(right: 0, bottom: 0, child: _Thumb(item: front, ring: p.matchSoft)),
+                        ],
+                      );
+                    }),
                   ),
                   const SizedBox(width: Gap.md),
                   Expanded(

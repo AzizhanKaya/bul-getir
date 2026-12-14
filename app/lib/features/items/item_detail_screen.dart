@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -342,7 +343,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final headerHeight = media.size.width * (item.hasPhoto ? 3 / 4 : 1 / 2);
     _collapseAt = headerHeight - media.padding.top - Gap.minTap - Gap.sm;
 
-    return Scaffold(
+    // Fotoğraf üstündeyken durum çubuğu beyaz; başlık küçülünce görünüme uyar.
+    return ValueListenableBuilder<bool>(
+      valueListenable: _collapsed,
+      builder: (context, collapsed, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: (item.hasPhoto && !collapsed) || p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: child!,
+      ),
+      child: Scaffold(
       backgroundColor: p.groupedBackground,
       body: Stack(
         children: [
@@ -375,6 +383,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ],
       ),
       bottomNavigationBar: _buildActionBar(context, item, isOwner),
+      ),
     );
   }
 
@@ -702,9 +711,34 @@ class _PhotoHeader extends StatelessWidget {
         child: SizedBox(
           height: height,
           width: double.infinity,
-          child: Hero(
-            tag: 'item-photo-${item.id}',
-            child: ItemPhoto(item: item, borderRadius: 0, iconSize: 56),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Hero(
+                tag: 'item-photo-${item.id}',
+                child: ItemPhoto(item: item, borderRadius: 0, iconSize: 56),
+              ),
+              // İşlevsel karartma: durum çubuğu ve gezinme düğmeleri her
+              // fotoğrafta okunur kalsın.
+              if (item.hasPhoto)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: MediaQuery.paddingOf(context).top + 56,
+                  child: const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x59000000), Color(0x00000000)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),

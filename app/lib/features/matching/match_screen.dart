@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -100,6 +101,8 @@ class _MatchScreenState extends State<MatchScreen> with SingleTickerProviderStat
 
   void _startEntrance() {
     if (_entrance.isAnimating || _entrance.value > 0) return;
+    // Uygulamanın imza anı: eşleşme ekranı açılırken tek bir dokunsal vuruş.
+    HapticFeedback.mediumImpact();
     if (MediaQuery.disableAnimationsOf(context)) {
       _entrance.value = 1;
     } else {
@@ -308,7 +311,7 @@ class _MatchPair extends StatelessWidget {
   final int? percent;
   final Animation<double> entrance;
 
-  static const double _center = 80;
+  static const double _center = 104;
 
   @override
   Widget build(BuildContext context) {
@@ -367,7 +370,10 @@ class _PercentSlot extends StatelessWidget {
           height: photoSize,
           child: FadeTransition(
             opacity: entrance,
-            child: Center(
+            child: Padding(
+              // Yüzde, iki fotoğrafa değmesin.
+              padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+              child: Center(
               child: value == null || value == 0
                   ? Icon(AppIcons.match, size: 24, color: p.tertiaryLabel)
                   : Semantics(
@@ -376,14 +382,18 @@ class _PercentSlot extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(AppIcons.match, size: 20, color: p.match),
+                          ScaleTransition(
+                            scale: Tween<double>(begin: 0.4, end: 1)
+                                .animate(CurvedAnimation(parent: entrance, curve: Curves.easeOutBack)),
+                            child: Icon(AppIcons.match, size: 20, color: p.match),
+                          ),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
                               '%$value',
                               maxLines: 1,
-                              style: AppText.largeTitle.copyWith(
+                              style: AppText.title1.copyWith(
                                 color: p.match,
                                 fontFeatures: const [FontFeature.tabularFigures()],
                               ),
@@ -393,6 +403,7 @@ class _PercentSlot extends StatelessWidget {
                         ],
                       ),
                     ),
+              ),
             ),
           ),
         ),
@@ -411,7 +422,7 @@ class _PairSide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final place = item.locationName.isNotEmpty ? item.locationName : Category.byId(item.category).name;
+    final place = item.locationName.isNotEmpty ? item.locationName : 'Yer belirtilmedi';
     final owner = isMine ? 'Sizin ilanınız' : (item.ownerName.isNotEmpty ? item.ownerName : 'İlan sahibi');
     final date = Fmt.relativeDay(item.eventDate);
 

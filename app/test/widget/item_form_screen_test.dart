@@ -60,8 +60,8 @@ void main() {
 
   testWidgets('zorunlu alanlar boşken yayınlanmaz', (tester) async {
     await pumpForm(tester);
-    final nav = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Yayınla'));
-    expect(nav.onPressed, isNull, reason: 'form geçerli olana kadar pasif');
+    // Gezinme çubuğunda ayrı bir yayınla düğmesi yok; tek eylem alttaki düğme.
+    expect(find.widgetWithText(TextButton, 'Yayınla'), findsNothing);
 
     await tester.tap(find.text('İlanı yayınlayın'));
     await tester.pumpAndSettle();
@@ -78,16 +78,13 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('category-wallet')));
     await tester.tap(find.byKey(const ValueKey('category-wallet')));
     await tester.pump();
-    final nav = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Yayınla'));
-    expect(nav.onPressed, isNotNull, reason: 'başlık ve kategoriyle geçerli');
-
     await tester.scrollUntilVisible(find.byKey(const ValueKey('place-field')), 200,
         scrollable: find.byType(Scrollable).first);
     await tester.ensureVisible(find.byKey(const ValueKey('place-Yemekhane')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('place-Yemekhane')));
     await tester.pump();
-    await tester.tap(find.text('Yayınla'));
+    await tester.tap(find.text('İlanı yayınlayın'));
     await tester.pumpAndSettle();
 
     final saved = await env.dao.query(const ItemQuery());

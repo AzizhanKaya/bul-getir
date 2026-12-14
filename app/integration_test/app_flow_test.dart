@@ -118,5 +118,8 @@ void main() {
     expect(data['type'], 'found');
     expect(data['category'], 'other');
     expect(data['deleted'], isFalse);
+
+    // 9) Temizlik: test ilanı silme işaretiyle kaldırılır, demo verisi kirlenmez.
+    await snap.docs.first.reference.update({'deleted': true, 'updatedAt': FieldValue.serverTimestamp()});
   });
 }

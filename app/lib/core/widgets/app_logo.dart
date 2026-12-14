@@ -44,7 +44,7 @@ class _InterimMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     return ColoredBox(
-      color: p.tint,
+      color: p.tintFill,
       child: Center(
         child: Icon(AppIcons.placeFill, size: size * 0.5, color: p.onTint),
       ),

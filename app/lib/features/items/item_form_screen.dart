@@ -91,13 +91,6 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
 
   bool get _dirty => _initial != null && _snapshot() != _initial && !_isBlankNew;
 
-  /// Yayınlamak için gereken her şey doğru mu (gezinme çubuğundaki düğme için).
-  bool get _valid =>
-      ItemFormRules.validateTitle(_titleCtrl.text) == null &&
-      ItemFormRules.validateCategory(_category) == null &&
-      ItemFormRules.validateDescription(_descCtrl.text) == null &&
-      ItemFormRules.validateEventDate(_eventDate) == null;
-
   @override
   void initState() {
     super.initState();
@@ -430,11 +423,6 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
             style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(44, 44)),
             child: const Text('Vazgeç'),
           ),
-          trailing: _NavPublishButton(
-            label: _isPublishedEdit ? 'Kaydet' : 'Yayınla',
-            busy: _busy == _Busy.publish,
-            onPressed: _valid && !busy ? _publish : null,
-          ),
           body: ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.only(top: Gap.lg, bottom: Gap.xxl),
@@ -672,29 +660,3 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   }
 }
 
-/// Gezinme çubuğundaki kalın "Yayınla": form geçerli olana kadar pasif.
-class _NavPublishButton extends StatelessWidget {
-  const _NavPublishButton({required this.label, required this.busy, required this.onPressed});
-
-  final String label;
-  final bool busy;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    if (busy) {
-      return const SizedBox(width: 44, height: 44, child: Center(child: CupertinoActivityIndicator()));
-    }
-    return TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        padding: EdgeInsets.zero,
-        minimumSize: const Size(44, 44),
-        disabledForegroundColor: p.tertiaryLabel,
-        textStyle: AppText.headline,
-      ),
-      child: Text(label),
-    );
-  }
-}

@@ -31,6 +31,7 @@ class AppPalette {
     required this.tint,
     required this.tintPressed,
     required this.tintSoft,
+    required this.tintFill,
     required this.onTint,
     required this.lost,
     required this.lostSoft,
@@ -74,6 +75,10 @@ class AppPalette {
   final Color tint;
   final Color tintPressed;
   final Color tintSoft;
+
+  /// Beyaz yazılı dolu yüzeyler (dolu düğme, kendi mesaj balonunuz, seçili çip).
+  /// Koyu görünümde vurgu mavisi beyaz metinle 4,5:1'i tutturmadığı için ayrı.
+  final Color tintFill;
   final Color onTint;
 
   final Color lost;
@@ -110,6 +115,7 @@ class AppPalette {
     tint: Color(0xFF2563EB),
     tintPressed: Color(0xFF1D4FC4),
     tintSoft: Color(0xFFE8EFFD),
+    tintFill: Color(0xFF2563EB),
     onTint: Color(0xFFFFFFFF),
     lost: Color(0xFFC2410C),
     lostSoft: Color(0xFFFFF0E5),
@@ -141,6 +147,7 @@ class AppPalette {
     tint: Color(0xFF4A8CFF),
     tintPressed: Color(0xFF6FA3FF),
     tintSoft: Color(0xFF14264A),
+    tintFill: Color(0xFF2563EB),
     onTint: Color(0xFFFFFFFF),
     lost: Color(0xFFFF9F0A),
     lostSoft: Color(0xFF3A2510),
@@ -218,8 +225,8 @@ class AppText {
 
   static const TextStyle largeTitle = TextStyle(fontSize: 34, height: 41 / 34, fontWeight: FontWeight.w700, letterSpacing: 0.37);
   static const TextStyle title1 = TextStyle(fontSize: 28, height: 34 / 28, fontWeight: FontWeight.w700, letterSpacing: 0.36);
-  static const TextStyle title2 = TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w700, letterSpacing: 0.35);
-  static const TextStyle title3 = TextStyle(fontSize: 20, height: 25 / 20, fontWeight: FontWeight.w600, letterSpacing: 0.38);
+  static const TextStyle title2 = TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w700, letterSpacing: -0.26);
+  static const TextStyle title3 = TextStyle(fontSize: 20, height: 25 / 20, fontWeight: FontWeight.w600, letterSpacing: -0.45);
   static const TextStyle headline = TextStyle(fontSize: 17, height: 22 / 17, fontWeight: FontWeight.w600, letterSpacing: -0.43);
   static const TextStyle body = TextStyle(fontSize: 17, height: 22 / 17, fontWeight: FontWeight.w400, letterSpacing: -0.43);
   static const TextStyle callout = TextStyle(fontSize: 16, height: 21 / 16, fontWeight: FontWeight.w400, letterSpacing: -0.31);
@@ -381,7 +388,7 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: p.tint,
+          backgroundColor: p.tintFill,
           foregroundColor: p.onTint,
           disabledBackgroundColor: p.fill,
           disabledForegroundColor: p.tertiaryLabel,
@@ -418,7 +425,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: p.tertiaryFill,
-        selectedColor: p.tint,
+        selectedColor: p.tintFill,
         disabledColor: p.tertiaryFill,
         labelStyle: AppText.subheadline.copyWith(color: p.label, fontWeight: FontWeight.w500),
         secondaryLabelStyle: AppText.subheadline.copyWith(color: p.onTint, fontWeight: FontWeight.w600),
@@ -465,7 +472,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Gap.radiusLg)),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: p.tint,
+        backgroundColor: p.tintFill,
         foregroundColor: p.onTint,
         elevation: 2,
         shape: const CircleBorder(),

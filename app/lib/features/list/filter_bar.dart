@@ -82,7 +82,7 @@ class _CountBadge extends StatelessWidget {
       decoration: BoxDecoration(color: p.onTint, borderRadius: BorderRadius.circular(10)),
       child: Text(
         '$count',
-        style: AppText.caption1.copyWith(color: p.tint, fontWeight: FontWeight.w700, height: 1.1),
+        style: AppText.caption1.copyWith(color: p.tintFill, fontWeight: FontWeight.w700, height: 1.1),
       ),
     );
   }

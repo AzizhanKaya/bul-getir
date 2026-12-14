@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/models/category.dart';
 import '../../data/models/item.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
@@ -43,7 +42,8 @@ class ItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final resolved = item.status == ItemStatus.resolved;
-    final place = item.locationName.isNotEmpty ? item.locationName : Category.byId(item.category).name;
+    final hasPlace = item.locationName.isNotEmpty;
+    final place = hasPlace ? item.locationName : 'Yer belirtilmedi';
 
     return Semantics(
       button: onTap != null,
@@ -107,14 +107,19 @@ class ItemCard extends StatelessWidget {
                             const SizedBox(height: 3),
                             Row(
                               children: [
-                                Icon(AppIcons.place, size: 13, color: p.secondaryLabel),
-                                const SizedBox(width: 3),
+                                // Yer girilmemişse iğne gösterilmez; kategori yer gibi sunulmaz.
+                                if (hasPlace || subtitle != null) ...[
+                                  Icon(AppIcons.place, size: 13, color: p.secondaryLabel),
+                                  const SizedBox(width: 3),
+                                ],
                                 Expanded(
                                   child: Text(
                                     subtitle ?? place,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppText.subheadline.copyWith(color: p.secondaryLabel),
+                                    style: AppText.subheadline.copyWith(
+                                      color: hasPlace || subtitle != null ? p.secondaryLabel : p.tertiaryLabel,
+                                    ),
                                   ),
                                 ),
                               ],

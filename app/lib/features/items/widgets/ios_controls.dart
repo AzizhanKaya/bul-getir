@@ -60,7 +60,7 @@ class _CapsuleChipState extends State<CapsuleChip> {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final selected = widget.selected;
-    final bg = selected ? p.tint : (widget.onMap ? p.cell : p.tertiaryFill);
+    final bg = selected ? p.tintFill : (widget.onMap ? p.cell : p.tertiaryFill);
     final fg = selected ? p.onTint : p.label;
     final iconColor = selected ? p.onTint : p.secondaryLabel;
 

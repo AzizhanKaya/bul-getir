@@ -55,7 +55,7 @@ class MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final bg = isMine ? p.tint : incomingColor(p);
+    final bg = isMine ? p.tintFill : incomingColor(p);
     final fg = isMine ? p.onTint : p.label;
     const r = Radius.circular(radius);
     const small = Radius.circular(tailRadius);
