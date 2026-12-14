@@ -269,6 +269,8 @@ class _ItemListScreenState extends State<ItemListScreen> {
         return ItemCard(
           key: ValueKey(item.id),
           item: item,
+          // Sekme türü zaten söylüyor; satırda tekrar edilmez.
+          showType: false,
           highlight: highlight.contains(item.id),
           separator: i < items.length - 1,
           onTap: () => context.push('/items/${item.id}'),

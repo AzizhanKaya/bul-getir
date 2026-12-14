@@ -125,18 +125,9 @@ class ItemCard extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: Gap.sm),
-                            Wrap(
-                              spacing: Gap.sm,
-                              runSpacing: Gap.xs,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                if (resolved)
-                                  StatusBadge(item.status, dense: true)
-                                else if (showType)
-                                  TypeBadge(item.type, dense: true),
-                                Text(Fmt.relativeDay(item.eventDate),
-                                    style: AppText.footnote.copyWith(color: p.secondaryLabel)),
-                              ],
+                            MarkedText(
+                              markers: [?itemMarker(item, p, showType: showType)],
+                              text: Fmt.relativeDay(item.eventDate),
                             ),
                           ],
                         ),

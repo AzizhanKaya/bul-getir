@@ -774,18 +774,14 @@ class _TitleBlock extends StatelessWidget {
             child: Text(item.title, style: AppText.title2.copyWith(color: p.label)),
           ),
           const SizedBox(height: Gap.sm),
-          Wrap(
-            spacing: Gap.sm,
-            runSpacing: Gap.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              TypeBadge(item.type),
-              if (!item.isOpen) StatusBadge(item.status),
-              Text(
-                item.isDraft ? 'Taslak' : '${ItemTexts.relativeTime(item.createdAt)} eklendi',
-                style: AppText.footnote.copyWith(color: p.secondaryLabel),
-              ),
+          MarkedText(
+            markers: [
+              (item.type.label, p.forType(item.type)),
+              if (!item.isOpen) (item.status.label, p.resolved),
             ],
+            text: item.isDraft ? 'Taslak' : '${ItemTexts.relativeTime(item.createdAt)} eklendi',
+            style: AppText.subheadline,
+            maxLines: 2,
           ),
         ],
       ),

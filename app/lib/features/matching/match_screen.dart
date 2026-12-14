@@ -383,19 +383,17 @@ class _PercentSlot extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           ScaleTransition(
-                            scale: Tween<double>(begin: 0.4, end: 1)
-                                .animate(CurvedAnimation(parent: entrance, curve: Curves.easeOutBack)),
-                            child: Icon(AppIcons.match, size: 20, color: p.match),
-                          ),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '%$value',
-                              maxLines: 1,
-                              style: AppText.title1.copyWith(
-                                color: p.match,
-                                fontFeatures: const [FontFeature.tabularFigures()],
+                            scale: Tween<double>(begin: 0.85, end: 1)
+                                .animate(CurvedAnimation(parent: entrance, curve: Curves.easeOutCubic)),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '%$value',
+                                maxLines: 1,
+                                style: AppText.title1.copyWith(
+                                  color: p.match,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                ),
                               ),
                             ),
                           ),

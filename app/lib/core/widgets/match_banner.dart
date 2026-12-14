@@ -31,6 +31,8 @@ class MatchBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
+    // Nötr yüzey (iOS'taki "kurulumu tamamlayın" hücresi gibi); çivit yalnızca yazıda.
+    final surface = p.isDark ? p.cell : p.groupedBackground;
     final title = count > 1 ? '$count yeni eşleşme' : 'Eşleşme bulundu';
     final place = theirs.locationName.isEmpty ? '' : ' · ${theirs.locationName}';
     return Semantics(
@@ -40,7 +42,7 @@ class MatchBanner extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.sm),
         child: Material(
-          color: p.matchSoft,
+          color: surface,
           borderRadius: BorderRadius.circular(Gap.radiusLg),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -61,8 +63,8 @@ class MatchBanner extends StatelessWidget {
                       return Stack(
                         children: [
                           if (back != null)
-                            Positioned(left: 0, top: 0, child: _Thumb(item: back, ring: p.matchSoft, back: true)),
-                          Positioned(right: 0, bottom: 0, child: _Thumb(item: front, ring: p.matchSoft)),
+                            Positioned(left: 0, top: 0, child: _Thumb(item: back, ring: surface, back: true)),
+                          Positioned(right: 0, bottom: 0, child: _Thumb(item: front, ring: surface)),
                         ],
                       );
                     }),
@@ -72,18 +74,10 @@ class MatchBanner extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Icon(AppIcons.match, size: 15, color: p.match),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppText.headline.copyWith(color: p.match)),
-                            ),
-                          ],
-                        ),
+                        Text(title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.headline.copyWith(color: p.match)),
                         const SizedBox(height: 2),
                         Text('${theirs.title}$place',
                             maxLines: 1,
@@ -97,7 +91,7 @@ class MatchBanner extends StatelessWidget {
                     Text('%$percent', style: AppText.title3.copyWith(color: p.match, fontWeight: FontWeight.w700)),
                   ],
                   const SizedBox(width: Gap.xs),
-                  Icon(AppIcons.forward, size: 16, color: p.match.withValues(alpha: 0.6)),
+                  Icon(AppIcons.forward, size: 16, color: p.tertiaryLabel),
                 ],
               ),
             ),

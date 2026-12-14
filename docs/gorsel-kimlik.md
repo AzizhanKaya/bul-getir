@@ -15,14 +15,14 @@ Bu yön, 1. sunum sonrası yapılan tasarım turunda üç seçenek arasından se
 
 ## 2. Renk
 
-Tek vurgu rengi vardır; dört anlam rengi yalnızca etiket ve ikonlarda kullanılır. Ekranlar renkleri `AppPalette.of(context)` üzerinden alır (`app/lib/core/theme/app_theme.dart`).
+Tek vurgu rengi vardır; dört anlam rengi yalnızca durum yazılarında (Kayıp, Bulundu, Teslim edildi, %benzer) kullanılır. Ekranlar renkleri `AppPalette.of(context)` üzerinden alır (`app/lib/core/theme/app_theme.dart`).
 
 | Rol | Açık | Koyu | Kullanım |
 | --- | --- | --- | --- |
 | Vurgu (tint) | `#2563EB` | `#4A8CFF` | Düğmeler, bağlantılar, seçili sekme, kendi mesaj balonlarınız |
-| Kayıp | `#C2410C` / zemin `#FFF0E5` | `#FF9F0A` / `#3A2510` | "Kayıp" etiketi ve ikonu |
-| Bulundu | `#0E7490` / zemin `#E2F5F9` | `#5AC8E0` / `#0F2E36` | "Bulundu" etiketi ve ikonu |
-| Teslim edildi | `#15803D` / zemin `#E6F5EB` | `#30D158` / `#10301B` | "Teslim edildi" etiketi |
+| Kayıp | `#C2410C` / zemin `#FFF0E5` | `#FF9F0A` / `#3A2510` | "Kayıp" yazısı |
+| Bulundu | `#0E7490` / zemin `#E2F5F9` | `#5AC8E0` / `#0F2E36` | "Bulundu" yazısı |
+| Teslim edildi | `#15803D` / zemin `#E6F5EB` | `#30D158` / `#10301B` | "Teslim edildi" yazısı |
 | Eşleşme | `#4F46E5` / zemin `#EEEFFE` | `#8E8BFF` / `#221F4D` | Yalnızca eşleşme bandı, eşleşme ekranı ve eşleşme bildirimi |
 | Gruplu zemin | `#F2F2F7` | `#000000` | Profil, ayarlar, formlar |
 | Düz zemin | `#FFFFFF` | `#000000` | İlan listeleri, sohbet |
@@ -31,7 +31,7 @@ Tek vurgu rengi vardır; dört anlam rengi yalnızca etiket ve ikonlarda kullan�
 | İkincil metin | `#6B6B70` | `#A1A1A8` | Yer, tarih, açıklamalar (beyaz zeminde 5,1:1 kontrast) |
 | Ayırıcı | `#C6C6C8` | `#38383A` | 0,5 pt çizgiler |
 
-**Kural:** Renk süs için kullanılmaz. Kartlarda gölge, gradyan, cam efekti yoktur. Kayıp/Bulundu ayrımı yalnızca renkle değil, ikon ve etiket metniyle de taşınır.
+**Kural:** Renk süs için kullanılmaz. Kartlarda gölge, gradyan, cam efekti yoktur. Kayıp/Bulundu ayrımı yalnızca renkle değil, kelimenin kendisiyle de taşınır. Durum kutu (rozet), zemin rengi ya da ikonla süslenmez: "Kayıp · Dün" gibi tek satır, renkli ve yarı kalın yazıdır. Tek türün listelendiği sekmede tür hiç yazılmaz. Yıldız (sparkles) ikonu ve motifi kullanılmaz; yapay zekâ özelliği çağrışımı yapar.
 
 ## 3. Yazı
 
@@ -45,7 +45,7 @@ Sistem yazı ailesi **SF Pro** kullanılır (iOS'ta otomatik), iOS metin stiller
 | Body | 17 / 22 | Regular | Gövde metni, form alanları |
 | Subheadline | 15 / 20 | Regular | Yer adı, mesaj önizlemesi |
 | Footnote | 13 / 18 | Regular | Tarih, bölüm başlıkları, açıklamalar |
-| Caption 1 / 2 | 12 / 11 | Regular–Semibold | Etiketler |
+| Caption 1 / 2 | 12 / 11 | Regular–Semibold | Sekme çubuğu, sayaçlar |
 
 ## 4. İkonlar
 
@@ -70,9 +70,9 @@ Sekme ikonları: Kayıp = büyüteç, Bulundu = kayıp eşya kutusu, Profil = ki
 | Büyük başlıklı sayfa | `core/widgets/ios_page.dart` (`LargeTitlePage`) | iOS gezinme çubuğu, kaydırınca küçülür, aşağı çekip yenileme |
 | Satır içi başlıklı sayfa | `InlinePage` | Alt ekranlar, otomatik geri |
 | Gruplu liste | `core/widgets/grouped.dart` | iOS Ayarlar gibi; renkli kare ikonlar |
-| İlan satırı | `core/widgets/item_card.dart` | 80 pt fotoğraf, başlık, yer, etiket, tarih |
-| Etiketler | `core/widgets/badges.dart` | Kayıp, Bulundu, Teslim edildi, %benzer |
-| Eşleşme bandı | `core/widgets/match_banner.dart` | Uygulamanın imza anı: açık çivit zemin, çivit yazı ve yüzde |
+| İlan satırı | `core/widgets/item_card.dart` | 80 pt fotoğraf, başlık, yer, "Tür · tarih" satırı |
+| Durum yazıları | `core/widgets/badges.dart` | Kayıp, Bulundu, Teslim edildi, %benzer: kutusuz, ikonsuz, renkli yazı |
+| Eşleşme bandı | `core/widgets/match_banner.dart` | Uygulamanın imza anı: nötr zemin, çivit başlık ve yüzde |
 | İçerik yok | `core/widgets/empty_state.dart` | İllüstrasyon yuvası + başlık + eylem |
 | Diyaloglar | `core/widgets/ios_dialogs.dart` | iOS uyarı ve eylem sayfası |
 | Sekme çubuğu | `features/shell/home_shell.dart` | Yarı saydam iOS sekme çubuğu |

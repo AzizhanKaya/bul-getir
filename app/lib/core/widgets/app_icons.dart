@@ -50,7 +50,7 @@ class AppIcons {
   static const IconData lost = CupertinoIcons.search;
   static const IconData found = CupertinoIcons.archivebox_fill;
   static const IconData resolved = CupertinoIcons.checkmark_seal_fill;
-  static const IconData match = CupertinoIcons.sparkles;
+  static const IconData match = CupertinoIcons.arrow_right_arrow_left;
   static const IconData place = CupertinoIcons.placemark;
   static const IconData placeFill = CupertinoIcons.placemark_fill;
   static const IconData myLocation = CupertinoIcons.location_fill;

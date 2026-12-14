@@ -181,15 +181,7 @@ class _DraftRow extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: Gap.xs + 2),
-                                  Wrap(
-                                    spacing: Gap.sm,
-                                    runSpacing: Gap.xs,
-                                    crossAxisAlignment: WrapCrossAlignment.center,
-                                    children: [
-                                      TypeBadge(item.type, dense: true),
-                                      Text(edited, style: AppText.footnote.copyWith(color: p.secondaryLabel)),
-                                    ],
-                                  ),
+                                  MarkedText(markers: [(item.type.label, p.forType(item.type))], text: edited),
                                 ],
                               ),
                             ),

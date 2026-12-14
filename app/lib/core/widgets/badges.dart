@@ -4,7 +4,47 @@ import '../../data/models/item.dart';
 import '../theme/app_theme.dart';
 import 'app_icons.dart';
 
-/// "Kayıp" / "Bulundu" etiketi: yumuşak zemin, anlam renginde yazı ve ikon.
+/// Durum işaretleri kutusuz ve ikonsuzdur: yalnızca anlam rengi ve yarı
+/// kalın yazı. Yanındaki ikincil bilgiyle " · " ile aynı satırda durur
+/// ("Kayıp · Dün"). Rozet/kapsül kullanılmaz.
+typedef Marker = (String label, Color color);
+
+/// İlanın satırda gösterilecek işareti: teslim edildiyse "Teslim edildi",
+/// değilse (istenirse) türü. Tek türün listelendiği sekmede tür gösterilmez.
+Marker? itemMarker(Item item, AppPalette p, {bool showType = true}) {
+  if (item.status == ItemStatus.resolved) return (item.status.label, p.resolved);
+  if (showType) return (item.type.label, p.forType(item.type));
+  return null;
+}
+
+/// "Kayıp · Dün" biçiminde tek satır: işaretler renkli ve yarı kalın,
+/// ardından ikincil bilgi.
+class MarkedText extends StatelessWidget {
+  const MarkedText({super.key, this.markers = const [], this.text = '', this.style, this.maxLines = 1});
+
+  final List<Marker> markers;
+  final String text;
+  final TextStyle? style;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    final base = (style ?? AppText.footnote).copyWith(color: p.secondaryLabel);
+    final parts = <InlineSpan>[];
+    for (final m in markers) {
+      if (parts.isNotEmpty) parts.add(const TextSpan(text: ' · '));
+      parts.add(TextSpan(text: m.$1, style: TextStyle(color: m.$2, fontWeight: FontWeight.w600)));
+    }
+    if (text.isNotEmpty) {
+      if (parts.isNotEmpty) parts.add(const TextSpan(text: ' · '));
+      parts.add(TextSpan(text: text));
+    }
+    return Text.rich(TextSpan(style: base, children: parts), maxLines: maxLines, overflow: TextOverflow.ellipsis);
+  }
+}
+
+/// Yalnızca "Kayıp" / "Bulundu" yazısı (anlam renginde).
 class TypeBadge extends StatelessWidget {
   const TypeBadge(this.type, {super.key, this.dense = false});
   final ItemType type;
@@ -13,17 +53,14 @@ class TypeBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    return TagPill(
-      label: type.label,
-      icon: type == ItemType.lost ? AppIcons.lost : AppIcons.found,
-      fg: p.forType(type),
-      bg: p.softForType(type),
-      dense: dense,
+    return MarkedText(
+      markers: [(type.label, p.forType(type))],
+      style: dense ? AppText.footnote : AppText.subheadline,
     );
   }
 }
 
-/// "Teslim edildi" etiketi (açık ilanlarda gösterilmez).
+/// "Teslim edildi" yazısı (açık ilanlarda gösterilmez).
 class StatusBadge extends StatelessWidget {
   const StatusBadge(this.status, {super.key, this.dense = false});
   final ItemStatus status;
@@ -33,20 +70,27 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     if (status == ItemStatus.open) return const SizedBox.shrink();
     final p = AppPalette.of(context);
-    return TagPill(label: status.label, icon: AppIcons.resolved, fg: p.resolved, bg: p.resolvedSoft, dense: dense);
+    return MarkedText(
+      markers: [(status.label, p.resolved)],
+      style: dense ? AppText.footnote : AppText.subheadline,
+    );
   }
 }
 
-/// Eşleşme etiketi: "%82 benzer".
+/// Benzerlik: "%82 benzer", çivit yazı.
 class MatchBadge extends StatelessWidget {
-  const MatchBadge(this.percent, {super.key, this.dense = true});
+  const MatchBadge(this.percent, {super.key});
   final int percent;
-  final bool dense;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    return TagPill(label: '%$percent benzer', icon: AppIcons.match, fg: p.match, bg: p.matchSoft, dense: dense);
+    return Text('%$percent benzer',
+        style: AppText.footnote.copyWith(
+          color: p.match,
+          fontWeight: FontWeight.w600,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ));
   }
 }
 
@@ -60,40 +104,6 @@ class PendingBadge extends StatelessWidget {
     return Tooltip(
       message: 'İnternet bağlantısı gelince gönderilecek',
       child: Icon(AppIcons.pending, size: 16, color: p.secondaryLabel, semanticLabel: 'Gönderilmeyi bekliyor'),
-    );
-  }
-}
-
-/// Ortak kapsül etiket.
-class TagPill extends StatelessWidget {
-  const TagPill({super.key, required this.label, required this.fg, required this.bg, this.icon, this.dense = false});
-  final String label;
-  final Color fg;
-  final Color bg;
-  final IconData? icon;
-  final bool dense;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: dense ? 6 : 8, vertical: dense ? 2 : 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: dense ? 11 : 13, color: fg),
-            const SizedBox(width: 3),
-          ],
-          Flexible(
-            child: Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: (dense ? AppText.caption1 : AppText.footnote)
-                    .copyWith(color: fg, fontWeight: FontWeight.w600)),
-          ),
-        ],
-      ),
     );
   }
 }

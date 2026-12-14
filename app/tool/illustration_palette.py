@@ -4,7 +4,8 @@ Recraft şeffaf zemin vermediği için görseller düz magenta zeminde üretildi
 Bu betik: 1) zemin dikdörtgenini siler, 2) her dolguyu tonuna göre en yakın
 palet ailesine, açıklığına göre o ailenin ana ya da gölge tonuna eşler,
 3) çividi yalnızca eşleşme görsellerinde bırakır (Indigo Is Earned),
-4) onboarding_match'teki üç noktayı yıldızla değiştirir.
+4) yıldız (sparkles) motiflerini ve onboarding_match'te yüz gibi okunan üç noktayı siler;
+   yapay zekâ özelliği çağrışımı yapan yıldız kullanılmaz.
 
 Kullanım: python3 tool/illustration_palette.py <svg klasörü> <çıktı klasörü>
 Sonra: rsvg-convert ile PNG (tanıtım 840 px yükseklik, boş durumlar 480 px).
@@ -71,10 +72,10 @@ def star(cx,cy,r,col='#4F46E5'):
             f'C {cx-q} {cy+q} {cx-q} {cy+q} {cx-r} {cy} C {cx-q} {cy-q} {cx-q} {cy-q} {cx} {cy-r} z"/>')
 NO_INDIGO={'indigo':'blue'}
 CFG={
- 'onboarding_match':{'drop':[9,10,11],'add':star(1023,380,78)+star(870,425,44)+star(1176,425,44)},
+ 'onboarding_match':{'drop':[9,10,11]},  # yüz gibi okunan üç nokta; yıldız eklenmez
  'onboarding_lost':{'fam':{'indigo':'blue','green':'blue'}},
  'onboarding_found':{'fam':{'indigo':'blue','green':'teal'}},
- 'match':{},
+ 'match':{'drop':[15,17,18]},  # yıldızlar (sparkles) çıkarıldı
  'empty_lost':{'fam':{'indigo':'orange','teal':'orange','green':'ink'}},
  'empty_found':{'fam':{'green':'blue','teal':'blue','indigo':'blue'}},
  'empty_search':{'fam':NO_INDIGO},
@@ -82,7 +83,7 @@ CFG={
  'empty_notifications':{'fam':{'indigo':'blue','green':'blue','orange':'blue','teal':'blue'}},
  'empty_tags':{'fam':{'orange':'gray','blue':'gray','indigo':'gray'}},
  'empty_favorites':{'fam':{'indigo':'white','green':'blue','orange':'blue','teal':'blue'}},
- 'tag_found':{'fam':{'green':'teal','orange':'teal'}},
+ 'tag_found':{'fam':{'green':'teal','orange':'teal'},'drop':[30,31,35,41,47]},  # yıldızlar çıkarıldı
 }
 if __name__ == '__main__':
     src, out = sys.argv[1], sys.argv[2]  # Higgsfield SVG klasörü, çıktı klasörü

@@ -525,7 +525,7 @@
     "dos": [
       "**Do** take every color from `AppPalette.of(context)` and every text style from `AppText`.",
       "**Do** use Campus Blue (#2563EB / #4A8CFF) for every interactive element, and Campus Blue Fill (#2563EB) under white text in both appearances.",
-      "**Do** carry Lost/Found with icon and label as well as color, on a 6 pt wash tag.",
+      "**Do** carry Lost/Found as a word in its semantic color and weight 600 (never color alone), inline in the meta line, without a container or icon.",
       "**Do** reserve Match Indigo (#4F46E5 / #8E8BFF) for match surfaces only.",
       "**Do** keep the primary action in the nav bar (blue plus) and pin form actions to the bottom action bar.",
       "**Do** use native Cupertino navigation, alerts, action sheets, search field and list sections before building a custom equivalent.",

@@ -96,7 +96,6 @@ typography:
     lineHeight: 1.182
     letterSpacing: "0.06px"
 rounded:
-  pill-tag: "6px"
   tile-icon: "7px"
   radiusSm: "8px"
   radius: "10px"
@@ -155,26 +154,17 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.radius}"
     padding: "10px 14px 10px 16px"
-  type-tag-lost:
-    backgroundColor: "{colors.lost-ember-wash}"
+  status-text-lost:
     textColor: "{colors.lost-ember}"
-    typography: "{typography.caption1}"
-    rounded: "{rounded.pill-tag}"
-    padding: "2px 6px"
-  type-tag-found:
-    backgroundColor: "{colors.found-teal-wash}"
+    typography: "{typography.footnote}"
+  status-text-found:
     textColor: "{colors.found-teal}"
-    typography: "{typography.caption1}"
-    rounded: "{rounded.pill-tag}"
-    padding: "2px 6px"
-  status-tag-returned:
-    backgroundColor: "{colors.returned-green-wash}"
+    typography: "{typography.footnote}"
+  status-text-returned:
     textColor: "{colors.returned-green}"
-    typography: "{typography.caption1}"
-    rounded: "{rounded.pill-tag}"
-    padding: "2px 6px"
+    typography: "{typography.footnote}"
   match-banner:
-    backgroundColor: "{colors.match-indigo-wash}"
+    backgroundColor: "{colors.grouped-gray}"
     textColor: "{colors.match-indigo}"
     typography: "{typography.headline}"
     rounded: "{rounded.radiusLg}"
@@ -220,7 +210,7 @@ The world rejects two category defaults: the "startup template" (custom display 
 
 ## Colors
 
-A quiet iOS system neutral set carrying one confident blue and four meaning colors, each with a soft wash for tag backgrounds.
+A quiet iOS system neutral set carrying one confident blue and four meaning colors, used as text color only; the soft washes survive only as the new-match row highlight.
 
 ### Primary
 - **Campus Blue** (#2563EB; dark #4A8CFF): the only interactive color. Nav bar actions, text buttons, the selected tab, links, focus border, cursor. Pressed state Campus Blue Pressed (#1D4FC4; dark #6FA3FF); wash Campus Blue Wash (#E8EFFD; dark #14264A).
@@ -298,7 +288,6 @@ Flat. Depth is expressed by tonal layering (grouped gray under white cells; in d
 ## Shapes
 
 Gently rounded, platform-consistent corners on a small fixed set:
-- 6 pt: tags (TagPill).
 - 7 pt: Settings-style tile icons (29 pt squares).
 - 8 pt: listing thumbnails, tooltips.
 - 10 pt: grouped sections, cells, search field, text fields.
@@ -333,16 +322,16 @@ Character: the category filter, thumb-sized and scrollable. 34 pt capsule, terti
 Character: iOS Settings. Inset sections on grouped gray, white cells, uppercase Footnote headers, Footnote footers, chevrons on tappable rows, right-aligned value text, red count badges. **TileIcon:** a 29 pt square with 7 pt corners and an 18 pt white glyph on a system-hued fill, exactly as in iOS Settings.
 
 ### Listing Row (ItemCard)
-Character: Sahibinden density, iOS manners. 80 pt photo (or neutral placeholder with the item's glyph), Headline title, pin + place in Subheadline secondary ink, type tag + relative date. Returned items dim the photo to 50% and swap the type tag for the Returned tag. A new-match row is highlighted with the Match Indigo wash until opened. Photo transitions to the detail screen with a Hero.
+Character: Sahibinden density, iOS manners. 80 pt photo (or neutral placeholder with the item's glyph), Headline title, pin + place in Subheadline secondary ink, then one Footnote meta line: the type in its semantic color and semibold, a middle dot, the relative date ("Kayıp · Dün"). In the single-type Kayıp and Bulundu tabs the type is omitted because the tab already says it. Returned items dim the photo to 50% and lead the meta line with "Teslim edildi" in green. A new-match row is highlighted with the Match Indigo wash until opened. Photo transitions to the detail screen with a Hero.
 
-### Tags (TagPill)
-Character: the only place semantic color lives in lists. 6 pt radius, wash background, 11 to 13 pt icon plus Caption 1 / Footnote semibold label in the semantic color. Variants: Kayıp, Bulundu, Teslim edildi, %NN benzer.
+### Status text (no tags)
+Character: status is typography, not a sticker. Kayıp, Bulundu, Teslim edildi and %NN benzer are plain text in their semantic color at weight 600, with no container, no wash and no icon, joined to neighbouring metadata with " · " (`MarkedText` in `badges.dart`). Tinted pills with a leading icon were removed in the redesign review because they read as template- and AI-generated UI.
 
 ### Match Banner (signature)
-Character: the moment the product is remembered by, impossible to miss and impossible to confuse with an ad. Sits at the top of the list, 16 pt inset, Match Indigo wash, 14 pt radius, 12 pt padding: two overlapping 40 pt thumbnails (the one with a real photo in front; a photo-less back thumbnail is a plain tertiary-fill square, no glyph) with a 2 pt wash ring, sparkles icon + Headline title in indigo, item and place in Subheadline, the percentage in Title 3 bold indigo, and a chevron at 60% indigo. It stays until opened.
+Character: the moment the product is remembered by, impossible to miss and impossible to confuse with an ad. Sits at the top of the list, 16 pt inset, on a neutral surface like the iOS "finish setting up" cell (Grouped Gray; dark #1C1C1E), 14 pt radius, 12 pt padding: two overlapping 40 pt thumbnails (the one with a real photo in front; a photo-less back thumbnail is a plain tertiary-fill square, no glyph) with a 2 pt ring in the surface color, Headline title in indigo with no icon, item and place in Subheadline, the percentage in Title 3 bold indigo, and a tertiary chevron. Indigo lives in the text, not the surface. It stays until opened.
 
 ### Match Screen
-The two listings side by side on grouped gray, each under its type tag, with the percentage (Title 1, indigo) and a sparkles icon between them; a "Neden benzer?" grouped section explains the reasons; filled "Mesaj gönderin" plus gray and plain secondary actions in the bottom action bar.
+The two listings side by side on grouped gray, each under its type in semantic-color text, with the percentage (Title 1, indigo, a short scale-in) between them and no icon; a "Neden benzer?" grouped section explains the reasons; filled "Mesaj gönderin" plus gray and plain secondary actions in the bottom action bar.
 
 ### Message Bubbles
 iOS Messages: yours in Campus Blue Fill with white Body text, theirs in system gray (#E9E9EB; dark #26262A); 18 pt radius with a 6 pt tail corner; 2 pt between bubbles in a run, 10 pt between runs; max 75% width. Pending shows "Gönderiliyor…" in Caption 1; a failed send shows a Danger retry row.
@@ -371,7 +360,7 @@ One dictionary, `AppIcons`, maps every use to a CupertinoIcons symbol at one lin
 ### Do:
 - **Do** take every color from `AppPalette.of(context)` and every text style from `AppText`.
 - **Do** use Campus Blue (#2563EB / #4A8CFF) for every interactive element, and Campus Blue Fill (#2563EB) under white text in both appearances.
-- **Do** carry Lost/Found with icon and label as well as color, on a 6 pt wash tag.
+- **Do** carry Lost/Found as a word in its semantic color and weight 600 (never color alone), inline in the meta line, without a container or icon.
 - **Do** reserve Match Indigo (#4F46E5 / #8E8BFF) for match surfaces only.
 - **Do** keep the primary action in the nav bar (blue plus) and pin form actions to the bottom action bar.
 - **Do** use native Cupertino navigation, alerts, action sheets, search field and list sections before building a custom equivalent.
@@ -387,3 +376,4 @@ One dictionary, `AppIcons`, maps every use to a CupertinoIcons symbol at one lin
 - **Don't** draw people, hands, faces, text or mascots in illustrations or the logo.
 - **Don't** use semantic colors decoratively, or indigo anywhere a match is not present.
 - **Don't** add eyebrow/kicker labels above titles; the only uppercase text is the grouped section header.
+- **Don't** put status in tinted pills, pair a status word with a decorative icon, or use sparkles anywhere (icons, illustrations, motion); sparkles read as an "AI feature". The match icon is `arrow_right_arrow_left`.
