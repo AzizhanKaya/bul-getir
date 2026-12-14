@@ -96,7 +96,7 @@ Ayrıntılar ve test sırasında düzeltilen hatalar: [test-raporu.md](test-rapo
   * Hitap "siz".
 * **İkonlar:** Tümü SF Symbols çizgisinde (`CupertinoIcons`). Sette olmayan dört kategori ikonu (anahtar, cüzdan, tişört, sırt çantası) aynı çizgi ağırlığında elle çizildi.
 * **İmza anı:** Liste tepesindeki eşleşme bandı ve iki ilanı yan yana gösteren eşleşme ekranı (yüzde, gerekçeler, mesaj gönderme).
-* **İllüstrasyonlar ve logo:** 12 illüstrasyon ve logo için model, prompt ve kredi maliyeti hazırlandı ([gorsel-uretim-promptlari.md](gorsel-uretim-promptlari.md)). Görseller onaydan sonra üretilecek. O zamana kadar uygulama aynı yerlerde sade ikon yer tutucuları gösteriyor.
+* **İllüstrasyonlar ve logo:** Logo ve 12 illüstrasyon için model, prompt ve kredi maliyeti hazırlandı ve onaydan sonra Higgsfield'da Recraft V4.1 ile üretildi (35 kredi). Vektör çıktılar zemini silinerek ve dolgular kimlik paletine eşlenerek tek bir görsel dile getirildi ([gorsel-uretim-promptlari.md](gorsel-uretim-promptlari.md)).
 * **Doğrulama:** Bağımsız bir tasarım incelemesi iki düzeltme turuyla yapıldı (açık/koyu tema, kontrast, durum çubuğu, hizalama, eşleşme ekranı). iPad hedeflenmiyor.
 
 ## 8. Ekran görüntüleri

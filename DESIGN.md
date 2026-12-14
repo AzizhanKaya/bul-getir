@@ -348,14 +348,14 @@ The two listings side by side on grouped gray, each under its type tag, with the
 iOS Messages: yours in Campus Blue Fill with white Body text, theirs in system gray (#E9E9EB; dark #26262A); 18 pt radius with a 6 pt tail corner; 2 pt between bubbles in a run, 10 pt between runs; max 75% width. Pending shows "Gönderiliyor…" in Caption 1; a failed send shows a Danger retry row.
 
 ### Empty States and Illustration Slots
-Centered column: illustration (132 pt tall) or 52 pt icon, 16 pt gap, Title 3 title, Subheadline secondary message, optional action 20 pt below. Illustrations load from `assets/illustrations/<slot>.png`; when the file is absent the same slot renders a fallback: a circle at 62% of the height, filled with the semantic tint at 12% (or tertiary fill), holding the slot's glyph at 46% of the circle in that tint. No code change is needed when art arrives.
+Centered column: illustration (132 pt tall) or 52 pt icon, 16 pt gap, Title 3 title, Subheadline secondary message, optional action 20 pt below. Illustrations load from `assets/illustrations/<slot>.png` (all 12 shipped: Recraft V4.1 vector output, background stripped and fills snapped to the palette by `app/tool/illustration_palette.py`). If a file is ever absent, the same slot renders a fallback: a circle at 62% of the height, filled with the semantic tint at 12% (or tertiary fill), holding the slot's glyph at 46% of the circle in that tint. No code change is needed when art arrives.
 
 The twelve slots (`Illustrations` enum): onboarding_lost, onboarding_found, onboarding_match (the style anchor), empty_lost, empty_found, empty_search, empty_messages, empty_notifications, empty_tags, empty_favorites, match, tag_found. None are generated yet; prompts and model choices are recorded in `docs/gorsel-uretim-promptlari.md`.
 
 Illustration style, when produced: flat vector in the restraint of Apple's system illustrations; geometric shapes, two flat tones per object, light from upper left; no outlines, gradients, texture, 3D, clay or gloss; no people, hands, faces, text, letters or logos; strict palette blue #2563EB, indigo #4F46E5, orange #F28C38, teal #1FA2C4, green #34C759, gray #8E8E93, light gray #D1D1D6, off-white #F2F2F7, ink #1C1C1E with at most three accents; one centered object group at about 70% of the frame; a flat #E5E5EA ellipse contact shadow; transparent background that works in both appearances.
 
 ### App Logo
-`AppLogo` shows `assets/illustrations/logo.png` in a superellipse (22.5% radius). Until it exists, the interim mark is a white filled map pin on Campus Blue Fill. The intended mark: a white single-piece glyph, a map pin whose head is a magnifier lens, on full-bleed #2563EB.
+`AppLogo` shows `assets/illustrations/logo.png` in a superellipse (22.5% radius): a white single-piece glyph, a map pin whose head is a magnifier lens, on full-bleed #2563EB. Source: `app/assets/branding/icon.svg`, which also produces the iOS and Android app icons. If the file is missing, the fallback mark is a white filled map pin on Campus Blue Fill.
 
 ### Avatars
 iOS Contacts monogram: circle with a top-to-bottom gray gradient (#A5ABB8 to #858994), white semibold initials at 40% of the size, Turkish-uppercased.

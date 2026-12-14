@@ -54,8 +54,24 @@ Her illüstrasyon prompt'unun sonuna aynen eklenir:
 | 11 | `empty_favorites.png` | Favori yok | 1:1 | A blue bookmark ribbon standing upright with a small heart-shaped cut-out near its top. |
 | 12 | `tag_found.png` | QR etiket bulundu | 4:3 | A teal backpack lying on a bench with a white square sticker showing an abstract black block pattern on its front pocket, small indigo sparkles next to the sticker. |
 
+## Üretim sonucu (14 Aralık 2026)
+
+Onaylanan plan dokümandakinden iki noktada ayrıldı. Kararlar kullanıcıyla birlikte verildi:
+
+* **Model ve sıra:** İllüstrasyonlar GPT Image 2.6 yerine **Recraft V4.1** ile üretildi (`model_type: vector`, 1k). Tüm set tek seferde üretildi.
+* **Kredi:** 14 görsel × 2,5 = **35 kredi** (2 logo varyantı ve 12 illüstrasyon). Tekrar üretim yapılmadı.
+* **Logo:** Varyant A seçildi: büyüteç camı başlıklı iğne. Hem uygulama ikonu hem `logo.png` oldu.
+* **Prompt değişiklikleri:** Recraft şeffaf zemin vermediği için illüstrasyon prompt'larının sonuna "plain solid flat magenta background" eklendi ve `background_color: #FF00FF` verildi. Zemin gölgesi ifadesi çıkarıldı.
+* **Palete uyarlama:** Çıktılar vektör olduğu için zemin ve renkler SVG içinde düzeltildi ([`app/tool/illustration_palette.py`](../app/tool/illustration_palette.py)):
+  * Zemin dikdörtgeni silindi.
+  * Her dolgu tonuna göre en yakın palet ailesine, açıklığına göre o ailenin ana ya da gölge tonuna eşlendi.
+  * Çivit yalnızca eşleşme görsellerinde kaldı; diğerlerinde maviye çevrildi.
+  * Görsel başına renk ailesi sadeleştirildi: kutu ve bildirim zili tek mavi aile, bank ahşap tonu, sırt çantası gri.
+  * `onboarding_match` görselinde yüz gibi okunan üç nokta, eşleşme yıldızlarıyla değiştirildi.
+* **PNG boyutları:** Tanıtım 840 px yükseklik, boş durumlar 480 px, `tag_found` 360 px yükseklik, logo 512 px, iOS ikonu 1024 px (alfasız).
+
 ## Üretimden sonra
 
-1. Logo: 1024×1024 PNG → `app/assets/branding/icon_1024.png`. iOS ikon setine ve Android mipmap'lerine dönüştürülür. Aynı dosya `app/assets/illustrations/logo.png` olur.
-2. İllüstrasyonlar: `app/assets/illustrations/<dosya adı>` (şeffaf PNG, en az 900 px). Uygulama, dosya varsa onu, yoksa yer tutucu ikonu gösterir.
+1. Logo: SVG kaynağı `app/assets/branding/icon.svg`. Buradan iOS ikonu (1024 px) ve Android mipmap'leri (48–192 px) üretildi. Aynı kaynaktan `app/assets/illustrations/logo.png` (512 px) üretildi.
+2. İllüstrasyonlar: `app/assets/illustrations/<dosya adı>` (şeffaf PNG). Uygulama, dosya varsa onu, yoksa yer tutucu ikonu gösterir.
 3. Her görselin prompt'u ve modeli bu dosyada kayıtlı kalır (görsel kaynağı/provenance).

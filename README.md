@@ -101,7 +101,7 @@ docs/         Proje dokümanları, raporlar ve ekran görüntüleri
 - [x] Bildirim ve mesajlaşma
 - [x] Ek özellikler: akıllı eşleştirme, QR etiket, karanlık tema
 - [x] Görsel kimlik ve iOS yeniden tasarımı (eşleşme ekranı dahil)
-- [ ] İllüstrasyonlar ve logo (prompt'lar hazır, üretim onay bekliyor)
+- [x] Logo, uygulama ikonu ve 12 illüstrasyon (Higgsfield · Recraft V4.1, palete uyarlanmış)
 - [x] Testler ve dokümantasyon
 - [ ] Final sunumu, demo videosu ve LinkedIn tanıtım paylaşımı
 

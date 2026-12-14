@@ -90,7 +90,7 @@ Sekme ikonları: Kayıp = büyüteç, Bulundu = kayıp eşya kutusu, Profil = ki
 * Ortalanmış tek nesne grubu, çerçevenin yaklaşık %70'i, bol boşluk, `#E5E5EA` düz elips gölge.
 * Şeffaf arka plan (açık ve koyu görünümde aynı dosya çalışır).
 
-Görseller `app/assets/illustrations/<ad>.png` olarak eklenir. Dosya eklenene kadar aynı yerde sade bir ikon gösterilir; kod değişikliği gerekmez.
+Görseller `app/assets/illustrations/<ad>.png` dosyalarındadır. Recraft V4.1 vektör çıktısından palete uyarlanarak üretildi; ayrıntılar [gorsel-uretim-promptlari.md](gorsel-uretim-promptlari.md) dosyasında. Bir dosya eksik olursa aynı yerde sade bir ikon gösterilir.
 
 ## 7. Logo
 
