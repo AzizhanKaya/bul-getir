@@ -105,8 +105,8 @@ Ayrıntılar ve test sırasında düzeltilen hatalar: [test-raporu.md](test-rapo
 | --- | --- | --- |
 | ![Tanıtım](ekran-goruntuleri/00-tanitim.png) | ![Giriş](ekran-goruntuleri/01-giris.png) | ![Kayıp](ekran-goruntuleri/02-kayip-listesi.png) |
 | Tanıtım | Giriş | Kayıp ilanları |
-| ![Eşleşme bandı](ekran-goruntuleri/03-eslesme-bandi.png) | ![Detay](ekran-goruntuleri/04-ilan-detayi.png) | ![Eşleşme](ekran-goruntuleri/05-eslesme-ekrani.png) |
-| Bulundu ve eşleşme bandı | İlan detayı | Eşleşme ekranı |
+| ![Bulundu](ekran-goruntuleri/03-bulundu-listesi.png) | ![Detay](ekran-goruntuleri/04-ilan-detayi.png) | ![Eşleşme](ekran-goruntuleri/05-eslesme-ekrani.png) |
+| Bulundu ilanları | İlan detayı | Eşleşme ekranı |
 | ![Harita](ekran-goruntuleri/06-ilan-haritasi.png) | ![Form](ekran-goruntuleri/07-yeni-ilan-formu.png) | ![Bildirimler](ekran-goruntuleri/08-bildirimler.png) |
 | İlanlar haritası (koyu) | Yeni ilan | Bildirimler (koyu) |
 | ![Profil](ekran-goruntuleri/09-profil.png) | ![Mesajlar](ekran-goruntuleri/10-mesajlar.png) | ![Sohbet](ekran-goruntuleri/11-sohbet.png) |

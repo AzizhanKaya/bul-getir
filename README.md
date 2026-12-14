@@ -7,7 +7,7 @@ Kampüste kaybolan ve bulunan eşyaları fotoğraflı ilanlarla buluşturan mobi
 **Platform:** iPhone öncelikli (Flutter; aynı kodla Android)
 
 <p>
-  <img src="docs/ekran-goruntuleri/03-eslesme-bandi.png" width="190" alt="Bulundu listesi ve eşleşme bandı">
+  <img src="docs/ekran-goruntuleri/03-bulundu-listesi.png" width="190" alt="Bulundu ilanları">
   <img src="docs/ekran-goruntuleri/05-eslesme-ekrani.png" width="190" alt="Eşleşme ekranı">
   <img src="docs/ekran-goruntuleri/04-ilan-detayi.png" width="190" alt="İlan detayı">
   <img src="docs/ekran-goruntuleri/11-sohbet.png" width="190" alt="Uygulama içi mesajlaşma">
