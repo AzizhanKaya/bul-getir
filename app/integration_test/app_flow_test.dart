@@ -62,18 +62,20 @@ void main() {
     }
 
     // 3) Kayıp listesi emülatördeki örnek ilanlarla dolar (Firestore → SQLite)
-    await pumpUntil(tester, find.text('Kulaklık'), timeout: const Duration(seconds: 30));
-    expect(find.text('Şemsiye'), findsOneWidget);
+    await pumpUntil(tester, find.text('Beyaz kablosuz kulaklık'), timeout: const Duration(seconds: 30));
+    expect(find.text('Lacivert şemsiye'), findsOneWidget);
 
-    // 4) Türkçe karakter bağımsız arama: "kulak" yalnızca Kulaklık'ı bulur
+    // 4) Türkçe karakter bağımsız arama: "kulak" yalnızca kulaklık ilanını bulur
     await tester.enterText(find.byType(CupertinoSearchTextField).first, 'kulak');
     await pumpFor(tester, const Duration(milliseconds: 800));
-    expect(find.text('Kulaklık'), findsOneWidget);
-    expect(find.text('Şemsiye'), findsNothing);
+    expect(find.text('Beyaz kablosuz kulaklık'), findsOneWidget);
+    expect(find.text('Lacivert şemsiye'), findsNothing);
 
     // 5) Detay ekranında akıllı eşleştirme "Beyaz kulaklık kutusu"nu önerir
-    await tester.tap(find.text('Kulaklık'));
+    await tester.tap(find.text('Beyaz kablosuz kulaklık'));
     await pumpUntil(tester, find.text('Kütüphane 2. kat'));
+    // Aynı metin listede de var; kaydırmadan önce sayfa geçişi bitsin.
+    await pumpFor(tester, const Duration(seconds: 1));
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -900));
     await pumpUntil(tester, find.text('Beyaz kulaklık kutusu'));
     if (find.byType(CupertinoNavigationBarBackButton).evaluate().isNotEmpty) {

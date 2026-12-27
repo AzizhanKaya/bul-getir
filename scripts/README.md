@@ -60,29 +60,36 @@ değişkenleriyle değiştirilebilir (varsayılan `127.0.0.1:8080` / `127.0.0.1:
 | ayse@ogr.iuc.edu.tr | Ayşe Yılmaz |
 | mehmet@ogr.iuc.edu.tr | Mehmet Demir |
 | zeynep@ogr.iuc.edu.tr | Zeynep Kaya |
+| elif@ogr.iuc.edu.tr | Elif Şahin |
+| burak@ogr.iuc.edu.tr | Burak Aydın |
 
-**İlanlar** (son 10 güne yayılmış, 8'inde harita konumu var):
+**İlanlar** (son 10 güne yayılmış, 13'ünde harita konumu var):
 
 | Tür | Başlık | Yer | Sahibi |
 | --- | --- | --- | --- |
-| Kayıp | Kulaklık | Kütüphane 2. kat | Ayşe |
-| Kayıp | Şemsiye | A Blok girişi | Mehmet |
-| Kayıp | Cüzdan | Yemekhane önü | Zeynep |
-| Kayıp | Laptop şarj aleti | B Blok, 204 numaralı derslik | Ayşe |
-| Kayıp | Gözlük *(teslim edildi)* | Konferans Salonu | Mehmet |
+| Kayıp | Beyaz kablosuz kulaklık | Kütüphane 2. kat | Ayşe |
+| Kayıp | Gri sırt çantası | Kantin | Burak |
+| Kayıp | Kahverengi deri cüzdan | Yemekhane önü | Zeynep |
+| Kayıp | Bilimsel hesap makinesi | B Blok, 105 numaralı amfi | Elif |
+| Kayıp | Lacivert şemsiye | A Blok girişi | Mehmet |
+| Kayıp | Mavi çelik termos | Spor Salonu, tribün | Elif |
+| Kayıp | Laptop adaptörü | B Blok, 204 numaralı derslik | Ayşe |
+| Kayıp | Siyah çerçeveli gözlük *(teslim edildi)* | Konferans Salonu | Mehmet |
 | Bulundu | Öğrenci kartı | Yemekhane | Mehmet |
-| Bulundu | Anahtar | Spor salonu | Zeynep |
-| Bulundu | Mont | Kantin, masa üstü | Ayşe |
 | Bulundu | Beyaz kulaklık kutusu | Kütüphane | Zeynep |
-| Bulundu | Siyah cüzdan | Otopark girişi | Mehmet |
+| Bulundu | Çelik kol saati | A Blok, zemin kat | Burak |
+| Bulundu | Kırmızı yün atkı | B Blok, 2. kat | Elif |
+| Bulundu | Mavi ipli anahtarlık | Spor Salonu | Zeynep |
+| Bulundu | Koyu gri şişme mont | Kantin | Ayşe |
+| Bulundu | Siyah fermuarlı cüzdan | Otopark girişi | Mehmet |
 
-"Kulaklık" (Ayşe, kayıp) ile "Beyaz kulaklık kutusu" (Zeynep, bulundu) eşleştirme
+"Beyaz kablosuz kulaklık" (Ayşe, kayıp) ile "Beyaz kulaklık kutusu" (Zeynep, bulundu) eşleştirme
 özelliğini göstermek için birbirine benzetilmiştir.
 
 Her ilanın fotoğrafı vardır: `seed_photos/<ilan>.jpg` dosyaları, uygulamanın
 Spark planındaki biçimiyle `photos/<ilanId>` belgesine base64 olarak yazılır
-(`photoUrl: firestore://photos/<ilanId>?v=…`). Fotoğraflar açık lisanslıdır
-(CC0, kamu malı, CC BY, CC BY-SA); yazar ve lisanslar
+(`photoUrl: firestore://photos/<ilanId>?v=…`). Fotoğraflar
+yapay zekâ ile üretilmiştir; ayrıntılar
 [seed_photos/KAYNAKLAR.md](seed_photos/KAYNAKLAR.md) dosyasındadır.
 
 Belgeler `Item.toFirestore()` ile birebir aynı alanlara sahiptir. `updatedAt`

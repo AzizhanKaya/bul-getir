@@ -59,13 +59,13 @@ node scripts/seed_emulator.mjs --reset                                          
 flutter run --dart-define=USE_EMULATOR=true
 ```
 
-Emülatördeki örnek hesaplar (şifre `bulgetir123`): `ayse@ogr.iuc.edu.tr`, `mehmet@ogr.iuc.edu.tr`, `zeynep@ogr.iuc.edu.tr`. Ayrıntılar: [scripts/README.md](scripts/README.md).
+Emülatördeki örnek hesaplar (şifre `bulgetir123`): `ayse@ogr.iuc.edu.tr`, `mehmet@ogr.iuc.edu.tr`, `zeynep@ogr.iuc.edu.tr`, `elif@ogr.iuc.edu.tr`, `burak@ogr.iuc.edu.tr`. Ayrıntılar: [scripts/README.md](scripts/README.md).
 
 ## Testler
 
 | Test | Sayı | Komut |
 | --- | --- | --- |
-| Birim ve widget testleri | 328 | `cd app && flutter test` |
+| Birim ve widget testleri | 331 | `cd app && flutter test` |
 | Uçtan uca test (simülatör + emülatör) | 1 senaryo | `cd app && flutter test integration_test -d <simülatör> --dart-define=USE_EMULATOR=true` |
 | Firestore ve Storage güvenlik kuralları | 34 | `firebase emulators:exec --only firestore,storage --project demo-bul-getir "npm test --prefix firebase/test"` |
 | Cloud Functions | 5 | `npm --prefix functions test` |

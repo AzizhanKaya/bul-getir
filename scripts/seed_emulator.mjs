@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Firebase Emulator Suite'e örnek veri yükler: 3 test kullanıcısı ve kampüste
-// 10 Kayıp/Bulundu ilanı (fotoğraflarıyla). Yalnızca emülatöre ve `demo-*`
+// Firebase Emulator Suite'e örnek veri yükler: 5 test kullanıcısı ve kampüste
+// 15 Kayıp/Bulundu ilanı (fotoğraflarıyla). Yalnızca emülatöre ve `demo-*`
 // projesine yazar. Fotoğraflar `seed_photos/` klasöründedir (kaynaklar:
 // seed_photos/KAYNAKLAR.md) ve uygulamanın Spark planındaki biçimiyle
 // `photos/<ilanId>` belgesine base64 olarak yazılır.
@@ -97,6 +97,8 @@ const USERS = [
   { key: 'ayse', email: 'ayse@ogr.iuc.edu.tr', name: 'Ayşe Yılmaz' },
   { key: 'mehmet', email: 'mehmet@ogr.iuc.edu.tr', name: 'Mehmet Demir' },
   { key: 'zeynep', email: 'zeynep@ogr.iuc.edu.tr', name: 'Zeynep Kaya' },
+  { key: 'elif', email: 'elif@ogr.iuc.edu.tr', name: 'Elif Şahin' },
+  { key: 'burak', email: 'burak@ogr.iuc.edu.tr', name: 'Burak Aydın' },
 ];
 
 /** Kullanıcı varsa günceller, yoksa oluşturur; uid döndürür. */
@@ -115,7 +117,7 @@ async function ensureUser(auth, { email, name }) {
 // ---------------------------------------------------------------------- İlanlar
 
 /**
- * Sunumdaki ekran taslağıyla aynı ilanlar. `owner` USERS içindeki anahtar,
+ * Örnek ilanlar. `owner` USERS içindeki anahtar,
  * `event` olay zamanı, `postedAfterMin` ilanın olaydan kaç dakika sonra
  * verildiği.
  */
@@ -123,39 +125,63 @@ const ITEMS = [
   // ------------------------------------------------------------- Kayıp
   {
     id: 'seed-kayip-kulaklik', type: 'lost', owner: 'ayse', category: 'electronics',
-    title: 'Kulaklık',
+    title: 'Beyaz kablosuz kulaklık',
     description: 'Beyaz kablosuz kulaklık, şarj kutusuyla birlikte. Sessiz çalışma alanında pencere '
       + 'kenarındaki masada unuttum. Kutunun arkasında küçük bir çizik var.',
     locationName: 'Kütüphane 2. kat', place: PLACES.kutuphane, offset: [0.00004, -0.00003],
     event: at(1, 15, 30), postedAfterMin: 40,
   },
   {
+    id: 'seed-kayip-sirt-cantasi', type: 'lost', owner: 'burak', category: 'bag',
+    title: 'Gri sırt çantası',
+    description: 'Gri laptop çantası, ön gözünün fermuar ucu turuncu. İçinde ders notlarım ve '
+      + 'kalemliğim var. Öğle arasında kantinde sandalyede bırakmıştım.',
+    locationName: 'Kantin', place: PLACES.kantin, offset: [0.00007, -0.00005],
+    event: at(1, 13, 10), postedAfterMin: 95,
+  },
+  {
+    id: 'seed-kayip-cuzdan', type: 'lost', owner: 'zeynep', category: 'wallet',
+    title: 'Kahverengi deri cüzdan',
+    description: 'Çıtçıtlı, kahverengi deri cüzdan; köşeleri biraz yıpranmış. İçinde öğrenci kartım '
+      + 've İstanbulkart var. Yemekten çıkarken düşürmüş olabilirim.',
+    locationName: 'Yemekhane önü', place: PLACES.yemekhane, offset: [-0.00008, 0.00005],
+    event: at(2, 12, 45), postedAfterMin: 75,
+  },
+  {
+    id: 'seed-kayip-hesap-makinesi', type: 'lost', owner: 'elif', category: 'books',
+    title: 'Bilimsel hesap makinesi',
+    description: 'Siyah bilimsel hesap makinesi, arkasında ismimin baş harfleri yazıyor. Vize '
+      + 'sınavından sonra sırada kaldı, haftaya finalim var.',
+    locationName: 'B Blok, 105 numaralı amfi', place: PLACES.bBlok, offset: [0.00006, 0.00007],
+    event: at(2, 16, 40), postedAfterMin: 50,
+  },
+  {
     id: 'seed-kayip-semsiye', type: 'lost', owner: 'mehmet', category: 'accessory',
-    title: 'Şemsiye',
+    title: 'Lacivert şemsiye',
     description: 'Lacivert, otomatik açılan büyük şemsiye. Sapında beyaz bant sarılı. Sabah dersinden '
       + 'önce girişteki şemsiyelikte bırakmıştım.',
     locationName: 'A Blok girişi', place: PLACES.aBlok, offset: [-0.00006, 0.00002],
     event: at(3, 8, 50), postedAfterMin: 210,
   },
   {
-    id: 'seed-kayip-cuzdan', type: 'lost', owner: 'zeynep', category: 'wallet',
-    title: 'Cüzdan',
-    description: 'Kahverengi deri cüzdan. İçinde öğrenci kartım, kimliğim ve İstanbulkart var. Öğle '
-      + 'yemeğinden çıkarken düşürmüş olabilirim.',
-    locationName: 'Yemekhane önü', place: PLACES.yemekhane, offset: [-0.00008, 0.00005],
-    event: at(2, 12, 45), postedAfterMin: 75,
+    id: 'seed-kayip-termos', type: 'lost', owner: 'elif', category: 'other',
+    title: 'Mavi çelik termos',
+    description: 'Yarım litrelik mavi termos, siyah kapaklı. Gövdesinde iki küçük göçük var. '
+      + 'Antrenmandan sonra tribünde unuttum.',
+    locationName: 'Spor Salonu, tribün', place: PLACES.sporSalonu, offset: [-0.00005, -0.00006],
+    event: at(4, 19, 15), postedAfterMin: 120,
   },
   {
     id: 'seed-kayip-sarj-aleti', type: 'lost', owner: 'ayse', category: 'electronics',
-    title: 'Laptop şarj aleti',
-    description: 'Lenovo 65W USB-C şarj aleti, kablosu beyaz bantla işaretli. Son dersten sonra '
-      + 'prizde takılı unuttum.',
+    title: 'Laptop adaptörü',
+    description: '65W USB-C laptop adaptörü, kablosunda bant var. Son dersten sonra prizde takılı '
+      + 'kalmış olmalı.',
     locationName: 'B Blok, 204 numaralı derslik', place: PLACES.bBlok, offset: [0, 0],
-    event: at(5, 16, 10), postedAfterMin: 300,
+    event: at(9, 16, 10), postedAfterMin: 300,
   },
   {
     id: 'seed-kayip-gozluk', type: 'lost', owner: 'mehmet', category: 'accessory',
-    title: 'Gözlük', status: 'resolved',
+    title: 'Siyah çerçeveli gözlük', status: 'resolved',
     description: 'Siyah çerçeveli numaralı gözlük, kahverengi kılıfında. Seminerden sonra koltukta '
       + 'kalmış olabilir. (Bulundu, teşekkürler!)',
     locationName: 'Konferans Salonu', place: null,
@@ -165,26 +191,10 @@ const ITEMS = [
   {
     id: 'seed-bulundu-ogrenci-karti', type: 'found', owner: 'mehmet', category: 'card',
     title: 'Öğrenci kartı',
-    description: 'Yemekhanede kasa sırasının yanında yerde buldum. Kartın sahibi adını ve bölümünü '
-      + 'yazarak benden alabilir.',
+    description: 'Mavi boyun askılı, şeffaf kılıfında bir öğrenci kartı. Tepsi bıraktığım masadaydı. '
+      + 'Adınızı ve bölümünüzü yazarsanız teslim ederim.',
     locationName: 'Yemekhane', place: PLACES.yemekhane, offset: [0.00003, -0.00004],
-    event: at(0, 12, 20), postedAfterMin: 15,
-  },
-  {
-    id: 'seed-bulundu-anahtar', type: 'found', owner: 'zeynep', category: 'keys',
-    title: 'Anahtar',
-    description: 'Mavi anahtarlıklı üçlü anahtar demeti. Soyunma odası girişindeki bankın '
-      + 'üzerindeydi.',
-    locationName: 'Spor salonu', place: PLACES.sporSalonu, offset: [0.00005, 0.00004],
-    event: at(4, 18, 30), postedAfterMin: 25,
-  },
-  {
-    id: 'seed-bulundu-mont', type: 'found', owner: 'ayse', category: 'clothing',
-    title: 'Mont',
-    description: 'Gri, kapüşonlu kışlık mont (M beden). Kantinde cam kenarındaki masanın üzerinde '
-      + 'sahipsiz kalmıştı, bende duruyor.',
-    locationName: 'Kantin, masa üstü', place: PLACES.kantin, offset: [-0.00002, 0.00006],
-    event: at(6, 13, 15), postedAfterMin: 60,
+    event: at(0, 9, 20), postedAfterMin: 15,
   },
   {
     id: 'seed-bulundu-kulaklik-kutusu', type: 'found', owner: 'zeynep', category: 'electronics',
@@ -195,9 +205,40 @@ const ITEMS = [
     event: at(1, 17, 40), postedAfterMin: 20,
   },
   {
+    id: 'seed-bulundu-saat', type: 'found', owner: 'burak', category: 'accessory',
+    title: 'Çelik kol saati',
+    description: 'Metal kordonlu, koyu mavi kadranlı kol saati. Zemin kattaki lavabonun kenarında '
+      + 'unutulmuş. Arkasındaki yazıyı söyleyen sahibine veririm.',
+    locationName: 'A Blok, zemin kat', place: PLACES.aBlok, offset: [0.00005, -0.00006],
+    event: at(5, 11, 5), postedAfterMin: 30,
+  },
+  {
+    id: 'seed-bulundu-atki', type: 'found', owner: 'elif', category: 'clothing',
+    title: 'Kırmızı yün atkı',
+    description: 'Kırmızı örgü atkı, ikinci kattaki merdiven korkuluğunda asılıydı. Kaybolmasın diye '
+      + 'yanıma aldım.',
+    locationName: 'B Blok, 2. kat', place: PLACES.bBlok, offset: [-0.00007, -0.00005],
+    event: at(3, 17, 25), postedAfterMin: 45,
+  },
+  {
+    id: 'seed-bulundu-anahtar', type: 'found', owner: 'zeynep', category: 'keys',
+    title: 'Mavi ipli anahtarlık',
+    description: 'Mavi örgü ipli anahtarlıkta üç anahtar. Soyunma odasındaki bankın üzerindeydi.',
+    locationName: 'Spor Salonu', place: PLACES.sporSalonu, offset: [0.00005, 0.00004],
+    event: at(4, 18, 30), postedAfterMin: 25,
+  },
+  {
+    id: 'seed-bulundu-mont', type: 'found', owner: 'ayse', category: 'clothing',
+    title: 'Koyu gri şişme mont',
+    description: 'Koyu gri, kapüşonlu şişme mont (M beden). Cam kenarındaki sandalyede sahipsiz '
+      + 'kalmıştı, bende duruyor.',
+    locationName: 'Kantin', place: PLACES.kantin, offset: [-0.00002, 0.00006],
+    event: at(6, 13, 15), postedAfterMin: 60,
+  },
+  {
     id: 'seed-bulundu-siyah-cuzdan', type: 'found', owner: 'mehmet', category: 'wallet',
-    title: 'Siyah cüzdan',
-    description: 'Otopark girişinde siyah, fermuarlı bir cüzdan buldum. İçinde birkaç kart var; '
+    title: 'Siyah fermuarlı cüzdan',
+    description: 'Kaldırım kenarında siyah, fermuarlı bir cüzdan buldum. İçinde birkaç kart var; '
       + 'sahibi içeriğini tarif ederse teslim ederim.',
     locationName: 'Otopark girişi', place: null,
     event: at(9, 8, 5), postedAfterMin: 90,
@@ -316,7 +357,7 @@ async function main() {
   for (const s of ITEMS) {
     const tag = s.type === 'lost' ? 'Kayıp  ' : 'Bulundu';
     const status = s.status === 'resolved' ? ' (teslim edildi)' : '';
-    console.log(`    ${tag} ${s.title.padEnd(22)} ${s.locationName.padEnd(30)} ${names[s.owner]}${status}`);
+    console.log(`    ${tag} ${s.title.padEnd(25)} ${s.locationName.padEnd(30)} ${names[s.owner]}${status}`);
   }
   console.log(`\nEmülatör arayüzü: http://127.0.0.1:4000/firestore`);
 }
