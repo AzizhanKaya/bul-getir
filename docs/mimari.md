@@ -131,7 +131,7 @@ inbox'ı dinler → SQLite notifications        onInboxCreated → FCM push
 ## 7. Güvenlik
 
 * Kayıt yalnızca `…edu.tr` uzantılı okul e-postasıyla yapılır.
-* Firestore kuralları (`firebase/firestore.rules`, 26 emülatör testiyle doğrulanır):
+* Firestore kuralları (`firebase/firestore.rules`, 29 emülatör testiyle doğrulanır):
   * İlanı yalnızca sahibi oluşturup düzenleyebilir. Alan türleri ve uzunlukları denetlenir (başlık 1–80 karakter, `type` yalnızca `lost`/`found`).
   * Sohbetleri ve mesajları yalnızca iki katılımcı okuyabilir. Mesajlar düzenlenemez ve silinemez.
   * Gelen kutusuna yazan kişi kendini gönderen olarak belirtmek zorundadır. Alıcı yalnızca okundu bilgisini değiştirebilir.

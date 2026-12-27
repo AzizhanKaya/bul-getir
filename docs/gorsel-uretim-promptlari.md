@@ -1,6 +1,6 @@
 # Görsel Üretim Prompt'ları (Higgsfield)
 
-Bu dosya logo ve illüstrasyonların hangi modelle, hangi ayarla ve hangi prompt'la üretileceğini listeler. Kurallar [gorsel-kimlik.md](gorsel-kimlik.md) dosyasındadır. **Hiçbiri henüz üretilmedi**; üretim onaydan sonra yapılır.
+Bu dosya logo ve illüstrasyonların hangi modelle, hangi ayarla ve hangi prompt'la üretildiğini kaydeder. Kurallar [gorsel-kimlik.md](gorsel-kimlik.md) dosyasındadır. Görsellerin tamamı 14 Aralık 2026'da onaydan sonra üretildi. Aşağıdaki tablo ve prompt'lar üretim öncesi plandır; plandan ayrılan noktalar [Üretim sonucu](#üretim-sonucu-14-aralık-2026) bölümündedir.
 
 ## Modeller ve maliyet
 

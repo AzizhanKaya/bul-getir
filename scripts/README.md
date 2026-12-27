@@ -103,18 +103,16 @@ cd app
 flutter run --dart-define=USE_EMULATOR=true
 ```
 
-- iOS Simülatörü bilgisayardaki `localhost`a doğrudan ulaşır.
-- Android emülatöründe bilgisayar `10.0.2.2` adresindedir:
-  `flutter run --dart-define=USE_EMULATOR=true --dart-define=EMULATOR_HOST=10.0.2.2`
-- Gerçek cihazda bilgisayarın yerel ağ IP'sini verin ve `firebase.json`
-  içindeki emülatör `host` değerlerini `0.0.0.0` yapın.
+- iOS Simülatörü bilgisayara `127.0.0.1`, Android emülatörü `10.0.2.2`
+  adresinden ulaşır; uygulama doğru adresi kendisi seçer.
+- Gerçek cihazda bilgisayarın yerel ağ IP'sini `--dart-define=EMULATOR_HOST=<ip>`
+  ile verin ve `firebase.json` içindeki emülatör `host` değerlerini `0.0.0.0` yapın.
 - Fotoğrafları Storage yerine Firestore'da saklamak için (Spark planı):
   `--dart-define=USE_STORAGE=false`
 
-`app/lib/firebase_options.dart` şu an bir yer tutucudur
-(`DefaultFirebaseOptions.isPlaceholder = true`); bu durumda uygulama
-`USE_EMULATOR` verilmese de emülatöre bağlanır. Gerçek projeye geçmek için
-`flutterfire configure` çalıştırın; dosya gerçek ayarlarla yeniden üretilir.
+`app/lib/firebase_options.dart` gerçek projenin (`bul-getir-app`) ayarlarını
+içerir. `USE_EMULATOR=true` verilmezse uygulama emülatöre değil gerçek projeye
+bağlanır; verilirse aynı dosyadaki `demo-bul-getir` ayarları kullanılır.
 
 ## Güvenlik kuralı testleri
 

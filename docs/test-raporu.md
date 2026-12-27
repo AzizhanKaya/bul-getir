@@ -1,6 +1,6 @@
 # Bul-Getir: Test Raporu
 
-**Tarih:** 14 Aralık 2026 (yeniden tasarım sonrası güncellendi)
+**Tarih:** 14 Aralık 2026 (yeniden tasarım sonrası); otomatik test sayıları 27 Aralık 2026'da güncellendi
 **Test ortamı:** macOS 26, Xcode 26.3, Flutter 3.50.3, iPhone 17 Pro ve iPhone 17 simülatörleri (iOS 26), Firebase Emulator Suite ve gerçek Firebase projesi (`bul-getir-app`)
 
 ## 1. Özet
@@ -24,18 +24,22 @@
 | Dosya | Test | Kapsam |
 | --- | --- | --- |
 | `matcher_test.dart` | 8 | Eşleştirme puanı, aynı tür/sahip/kapalı ilan dışlama, Türkçe karakter sadeleştirme, sıralama |
-| `item_dao_test.dart` | 9 | SQLite ilan ekleme, filtreler, taslak, bekleyen kayıt, sunucu birleştirme, favori, arama geçmişi |
-| `firestore_sync_service_test.dart` | 21 | Eşitleme motoru: gönderme, çekme, çakışma, silme işareti, hata ve tekrar deneme (sahte uzak kaynakla) |
+| `item_dao_test.dart` | 11 | SQLite ilan ekleme, filtreler, taslak, bekleyen kayıt, sunucu birleştirme, favori, arama geçmişi |
+| `firestore_sync_service_test.dart` | 22 | Eşitleme motoru: gönderme, çekme, çakışma, silme işareti, hata ve tekrar deneme (sahte uzak kaynakla) |
 | `sync_policy_test.dart` | 13 | Eşitleme kararları (yerel mi sunucu mu kazanır) |
 | `photo_codec_test.dart` | 9 | Fotoğraf küçültme, JPEG kodlama, Firestore boyut sınırı |
 | `item_filter_test.dart` | 20 | Liste filtre modeli, tarih kısayolları, etkin filtre sayısı |
 | `item_form_rules_test.dart` | 15 | İlan formu doğrulama kuralları |
 | `chat_dao_test.dart` | 9 | Sohbet ve mesaj önbelleği, okunmamış sayıları |
-| `chat_notification_rules_test.dart` | 9 | Hangi mesajın bildirim üreteceği (açık sohbet, kendi mesajı vb.) |
+| `chat_notification_rules_test.dart` | 11 | Hangi mesajın bildirim üreteceği (açık sohbet, kendi mesajı vb.) |
 | `notification_dao_test.dart` | 7 | Bildirim merkezi, tekrar eklenmeme, okundu işaretleme |
-| `match_notifications_test.dart` | 6 | Eşleşme bildirimlerinin kime ve nasıl gideceği |
+| `match_notifications_test.dart` | 7 | Eşleşme bildirimlerinin kime ve nasıl gideceği |
 | `tag_dao_test.dart`, `tag_repository_test.dart`, `tag_link_test.dart` | 30 | QR etiket veri katmanı ve bağlantı ayrıştırma |
 | `report_repository_test.dart` | 5 | Şikâyet gönderme, zaman aşımı |
+| `item_repository_test.dart` | 2 | Taslak yayımlanınca ve ilan düzenlenince oluşturulma zamanı |
+| `auth_controller_test.dart` | 5 | Çıkış öncesi işlemler, kayıtta ve ad değiştirmede ad doğrulama |
+| `router_redirect_test.dart` | 5 | Açılış, tanıtım ve giriş yönlendirmeleri, hedef sayfanın korunması |
+| `network_monitor_test.dart` | 3 | İnternet erişiminin kopması ve geri gelmesi |
 | Diğer (`location_utils`, `pin_layout`, `item_texts`, `category_icon`) | 21 | En yakın kampüs binası, harita pinleri, metinler, ikon seçimi |
 
 SQLite testleri `sqflite_common_ffi` ile bellekte gerçek bir SQLite veritabanı üzerinde çalışır.
@@ -50,7 +54,7 @@ Giriş/kayıt formları, tanıtım ekranı, Kayıp/Bulundu listeleri, harita, il
 
 1. Tanıtım ekranını atlar, örnek kullanıcıyla giriş yapar.
 2. Emülatördeki ilanların Firestore'dan SQLite'a eşitlenip listede göründüğünü doğrular.
-3. "kulak" aramasının yalnızca "Kulaklık" ilanını bulduğunu doğrular (Türkçe karakter bağımsız arama).
+3. "kulak" aramasının yalnızca "Beyaz kablosuz kulaklık" ilanını bulduğunu doğrular (Türkçe karakter bağımsız arama).
 4. İlan detayında akıllı eşleştirmenin "Beyaz kulaklık kutusu" ilanını önerdiğini doğrular.
 5. Bulundu sekmesine geçer.
 6. Yeni bir Bulundu ilanı yayınlar.
@@ -63,11 +67,11 @@ Giriş/kayıt formları, tanıtım ekranı, Kayıp/Bulundu listeleri, harita, il
 
 | # | Senaryo | Beklenen | Sonuç |
 | --- | --- | --- | --- |
-| 1 | İlk açılış | Lacivert açılış ekranı, ardından 3 adımlı tanıtım | ✅ |
-| 2 | Tanıtım → Giriş | "Başlayalım" giriş ekranına götürür, tanıtım tekrar gösterilmez | ✅ |
+| 1 | İlk açılış | Logolu açılış ekranı, ardından 3 adımlı tanıtım | ✅ |
+| 2 | Tanıtım → Giriş | "Başlayın" giriş ekranına götürür, tanıtım tekrar gösterilmez | ✅ |
 | 3 | Okul e-postası dışında kayıt | "Okul e-postanızı kullanın" hatası | ✅ (widget testi) |
 | 4 | Giriş | Örnek hesapla giriş, bildirim izni istenir | ✅ |
-| 5 | Kayıp listesi | 4 açık ilan, sunumdaki kart düzeni (solda görsel, sağda başlık ve yer) | ✅ |
+| 5 | Kayıp listesi | 7 açık ilan (güncel örnek veri), sunumdaki kart düzeni (solda görsel, sağda başlık ve yer) | ✅ |
 | 6 | Fotoğrafsız ilan ikonu | Başlığa göre ikon (şemsiye, priz, kulaklık) | ✅ (test sırasında düzeltildi) |
 | 7 | İlan detayı | Bilgi satırları, açıklama, mini harita, benzer ilanlar (%91) | ✅ |
 | 8 | İlan haritası | Gerçek kampüs binaları üzerinde renkli pinler, pin → önizleme kartı | ✅ (koordinatlar düzeltildi) |
@@ -83,9 +87,9 @@ Giriş/kayıt formları, tanıtım ekranı, Kayıp/Bulundu listeleri, harita, il
 | 18 | Sohbet listesi ve cevap | Okunmamış rozeti, ilan başlığı, karşılıklı mesajlar iki cihazda eşzamanlı | ✅ |
 | 19 | Profil rozeti | Okunmamış mesaj ve bildirim toplamı | ✅ (çift sayma düzeltildi) |
 | 20 | QR etiket oluşturma | Etiket kartı (QR + eşya adı + not), paylaş/kaydet | ✅ |
-| 21 | QR okutma (kamerasız cihaz) | "Kamera kullanılamıyor" → Galeriden seç / Kodu elle gir | ✅ (simülatör uyarısı iyileştirildi) |
+| 21 | QR okutma (kamerasız cihaz) | "Kamera kullanılamıyor" → Fotoğraflardan seçin / Kodu elle girin | ✅ (simülatör uyarısı iyileştirildi) |
 | 22 | Etiketi bulan kişi | "Bu eşyanın sahibi var" kartı, sahibin yalnızca adı ve notu görünür | ✅ |
-| 23 | Sahibine haber ver | Sohbet açılır, ilk mesaj gider, sahibine bildirim gelir | ✅ |
+| 23 | Sahibine haber verin | Sohbet açılır, ilk mesaj gider, sahibine bildirim gelir | ✅ |
 | 24 | Gerçek Firebase (emülatörsüz) | Giriş, fotoğraflı ilan, Firestore'da ilan ve sıkıştırılmış fotoğraf (900 px) | ✅ |
 
 ## 4. Test sırasında bulunan ve düzeltilen hatalar

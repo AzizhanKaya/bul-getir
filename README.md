@@ -85,6 +85,7 @@ docs/         Proje dokümanları, raporlar ve ekran görüntüleri
 ## Dokümanlar
 
 - [Kapsam ve iş planı](docs/kapsam-ve-is-plani.md)
+- [Gereksinimler, iş takip çizelgesi ve B planı](docs/gereksinimler.md)
 - [Organizasyon şeması ve performans kaydı](docs/organizasyon-semasi.md)
 - [Mimari ve teknik tasarım](docs/mimari.md)
 - [Görsel kimlik](docs/gorsel-kimlik.md) · [Tasarım sistemi (DESIGN.md)](DESIGN.md) · [Görsel üretim prompt'ları](docs/gorsel-uretim-promptlari.md)
@@ -103,8 +104,10 @@ docs/         Proje dokümanları, raporlar ve ekran görüntüleri
 - [x] Görsel kimlik ve iOS yeniden tasarımı (eşleşme ekranı dahil)
 - [x] Logo, uygulama ikonu ve 12 illüstrasyon (Higgsfield · Recraft V4.1, palete uyarlanmış)
 - [x] Testler ve dokümantasyon
-- [ ] Final sunumu, demo videosu ve LinkedIn tanıtım paylaşımı
+- [x] Tanıtım ve anlatım videoları
+- [ ] Final sunumu ve LinkedIn tanıtım paylaşımı
 
 ## Tanıtım
 
+- [Tanıtım videosu (YouTube)](https://www.youtube.com/watch?v=3p5OvPFH3Dc)
 - LinkedIn: proje sonunda paylaşılacak ([taslak](docs/tanitim/linkedin-paylasimi.md))

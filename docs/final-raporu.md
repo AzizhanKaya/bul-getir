@@ -12,6 +12,8 @@
 | Veri saklama | SQLite (cihazda) + Firebase (uzak sunucu): ikisi birlikte |
 | GitHub | [github.com/AzizhanKaya/bul-getir](https://github.com/AzizhanKaya/bul-getir) (public) |
 | Firebase projesi | `bul-getir-app` (Spark planı, Firestore bölgesi eur3) |
+| Tanıtım videosu | [YouTube](https://www.youtube.com/watch?v=3p5OvPFH3Dc) |
+| Uygulama anlatım videosu | Çekildi, bağlantı eklenecek |
 
 ## 2. Amaç
 
@@ -55,10 +57,11 @@ Kapsamda olmayan ama eklenenler: favoriler, ilan şikâyeti, ilan paylaşma, ila
 | Şart | Karşılanma |
 | --- | --- |
 | Proje başlığı, kapsam ve iş planı dokümanı | [kapsam-ve-is-plani.md](kapsam-ve-is-plani.md) |
+| Gereksinimler, iş takip çizelgesi, risk analizi ve B planı | [gereksinimler.md](gereksinimler.md) |
 | Proje yürütücüsü ve organizasyon şeması | [organizasyon-semasi.md](organizasyon-semasi.md) |
 | Public GitHub reposu, ekip üyelerinin katkısı | Tek kişilik ekip; tüm commit'ler proje yürütücüsünün hesabında |
-| Haftalık ilerleme raporu | [haftalik-raporlar/](haftalik-raporlar/) |
-| Halkla ilişkiler ve tanıtım | LinkedIn paylaşımı, [taslak](tanitim/linkedin-paylasimi.md) |
+| Haftalık ilerleme raporu | [6. hafta](haftalik-raporlar/hafta-06.md) ve [7–14. hafta toplu raporu](haftalik-raporlar/hafta-07-14.md) |
+| Halkla ilişkiler ve tanıtım | [Tanıtım videosu](https://www.youtube.com/watch?v=3p5OvPFH3Dc); LinkedIn paylaşımı, [taslak](tanitim/linkedin-paylasimi.md) |
 | SQLite ve uzak sunucu | İkisi birlikte: SQLite (10 tablo) + Firebase Auth/Firestore/Storage/Messaging |
 | Ön prototip ve final sunumu | Final sunumu ve demo videosu |
 | Final raporu | Bu doküman |
@@ -69,7 +72,7 @@ Kapsamda olmayan ama eklenenler: favoriler, ilan şikâyeti, ilan paylaşma, ila
 * **SQLite tabloları:** `items`, `users`, `categories`, `favorites`, `conversations`, `messages`, `notifications`, `tags`, `settings`, `search_history`.
 * **Firestore koleksiyonları:** `users` (+ `inbox`), `items`, `photos`, `conversations` (+ `messages`), `tags`, `reports`.
 * **Güvenlik:** Her koleksiyon için sahiplik ve alan doğrulaması yapan kurallar, 34 emülatör testiyle doğrulanır.
-* **Kod büyüklüğü:** `app/lib` altında 109 Dart dosyası (~19.800 satır), 37 test dosyası (~5.900 satır).
+* **Kod büyüklüğü:** `app/lib` altında 109 Dart dosyası (~19.800 satır), 38 test dosyası (yardımcılarla ~6.000 satır).
 
 ## 6. Test özeti
 
@@ -124,13 +127,13 @@ Ekip tek kişiden oluştuğu için organizasyon şemasındaki beş rolün tamam�
 | Mobil geliştirme | Azizhan Kaya | 24 ekran, görsel kimlik ve iOS tasarımı, kamera, harita, bildirim, QR | Tamamlandı |
 | Veri ve sunucu | Azizhan Kaya | SQLite şeması, eşitleme motoru, Firebase kurulumu, güvenlik kuralları, Cloud Functions | Tamamlandı |
 | Test ve dokümantasyon | Azizhan Kaya | 360+ otomatik test, simülatör ve tasarım incelemeleri, README, mimari, görsel kimlik ve test raporu | Tamamlandı |
-| Halkla ilişkiler | Azizhan Kaya | LinkedIn tanıtım paylaşımı | Final haftasında yapılacak |
+| Halkla ilişkiler | Azizhan Kaya | Tanıtım ve anlatım videoları; LinkedIn paylaşımı | Videolar tamamlandı, paylaşım yapılmadı |
 
 ## 10. Geliştirme süreci
 
-* Geliştirme, iş planındaki sırayı izleyen 80'i aşkın commit ile özellik özellik yapıldı: altyapı ve veri modeli → giriş ve ilan → liste, arama ve harita → eşitleme → mesajlaşma ve bildirim → QR etiket → test ve düzeltmeler → görsel kimlik ve yeniden tasarım → tasarım incelemesi düzeltmeleri.
+* Geliştirme, iş planındaki sırayı izleyen 90'ı aşkın commit ile özellik özellik yapıldı: altyapı ve veri modeli → giriş ve ilan → liste, arama ve harita → eşitleme → mesajlaşma ve bildirim → QR etiket → test ve düzeltmeler → görsel kimlik ve yeniden tasarım → tasarım incelemesi düzeltmeleri.
 * Her özellik `flutter analyze` (sorunsuz) ve `flutter test` (tümü geçti) koşulu sağlandıktan sonra commit'lendi.
-* Kullanılan araçlar: Flutter SDK, Xcode ve iOS simülatörü, Firebase CLI ve Emulator Suite, AXe (simülatör otomasyonu), Git/GitHub. Kodlama ve test sürecinde yapay zekâ kodlama asistanı Claude Code kullanıldı; bu commit'ler `Co-Authored-By` satırıyla işaretlidir.
+* Kullanılan araçlar: Flutter SDK, Xcode ve iOS simülatörü, Firebase CLI ve Emulator Suite, AXe (simülatör otomasyonu), Git/GitHub. Kodlama ve test sürecinde yapay zekâ kodlama asistanı Claude Code kullanıldı. Örnek ilan fotoğrafları da yapay zekâ ile üretildi.
 
 ## 11. Karşılaşılan sorunlar ve çözümler
 
@@ -155,8 +158,9 @@ Ekip tek kişiden oluştuğu için organizasyon şemasındaki beş rolün tamam�
 | --- | --- |
 | `README.md` | Proje tanıtımı, çalıştırma ve test komutları |
 | `docs/kapsam-ve-is-plani.md` | Proje başlığı, kapsam, iş planı, riskler, tanıtım planı |
+| `docs/gereksinimler.md` | Fonksiyonel ve fonksiyonel olmayan gereksinimler, iş takip çizelgesi, risk analizi ve B planı |
 | `docs/organizasyon-semasi.md` | Organizasyon şeması ve performans kaydı |
-| `docs/haftalik-raporlar/` | Haftalık ilerleme raporları |
+| `docs/haftalik-raporlar/` | 6. hafta raporu ve 7–14. hafta toplu ilerleme raporu |
 | `docs/mimari.md` | Mimari, veri modeli, eşitleme, bildirim akışı, güvenlik |
 | `docs/test-raporu.md` | Otomatik ve elle yapılan testler, düzeltilen hatalar |
 | `docs/tanitim/linkedin-paylasimi.md` | Tanıtım paylaşımı taslağı |

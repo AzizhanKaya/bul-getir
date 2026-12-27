@@ -13,7 +13,7 @@ flutter run --dart-define=USE_EMULATOR=true   # yerel Firebase Emulator Suite
 | `--dart-define` | Varsayılan | Etkisi |
 | --- | --- | --- |
 | `USE_EMULATOR` | `false` | Auth, Firestore ve Storage emülatörlerine bağlanır (`demo-bul-getir`) |
-| `EMULATOR_HOST` | `localhost` | Emülatör adresi (Android emülatörü için `10.0.2.2`) |
+| `EMULATOR_HOST` | iOS'ta `127.0.0.1`, Android'de `10.0.2.2` | Emülatör adresi (gerçek cihazda bilgisayarın yerel ağ IP'si verilir) |
 | `USE_STORAGE` | emülatörde `true` | Fotoğrafları Cloud Storage'a yükler; kapalıysa Firestore'da sıkıştırılmış saklar |
 
 ## Testler

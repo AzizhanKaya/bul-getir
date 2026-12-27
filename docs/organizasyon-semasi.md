@@ -22,19 +22,21 @@ Ekip tek kişiden oluştuğu için proje yürütücüsü beş rolün tamamını 
 
 ## Performans kayıt şablonu
 
-Her hafta doldurulur, proje sonunda rapora eklenir. Haftalık kayıtlar [haftalık raporlarda](haftalik-raporlar/) tutulur.
+6. hafta ayrı, 7–14. haftalar toplu olarak kaydedildi. Ayrıntılar [ilerleme raporlarında](haftalik-raporlar/).
 
 | Hafta | Rol | Yapan | Tamamlanan görev | Durum |
 | --- | --- | --- | --- | --- |
 | 6 | Proje yönetimi | Azizhan Kaya | Kapsam ve iş planı dokümanı | Tamamlandı |
 | 6 | Proje yönetimi | Azizhan Kaya | 1. sunum hazırlığı | Tamamlandı |
 | 6 | Test ve dokümantasyon | Azizhan Kaya | GitHub reposu ve README | Tamamlandı |
-| 10 | Mobil geliştirme | Azizhan Kaya | Flutter projesi, tema, 3 sekmeli kabuk, 23 ekran | Tamamlandı |
-| 10 | Mobil geliştirme | Azizhan Kaya | İlan formu, kamera/galeri, harita ile konum seçimi | Tamamlandı |
-| 10 | Mobil geliştirme | Azizhan Kaya | Liste, arama, filtreler, ilan haritası | Tamamlandı |
-| 10 | Mobil geliştirme | Azizhan Kaya | Mesajlaşma, bildirimler, akıllı eşleştirme, QR etiket | Tamamlandı |
-| 10 | Veri ve sunucu | Azizhan Kaya | SQLite şeması ve SQLite–Firestore eşitleme motoru | Tamamlandı |
-| 10 | Veri ve sunucu | Azizhan Kaya | Firebase projesi, güvenlik kuralları, indeksler, Cloud Functions | Tamamlandı |
-| 10 | Test ve dokümantasyon | Azizhan Kaya | 303 otomatik test, iki simülatörle uçtan uca test | Tamamlandı |
-| 10 | Test ve dokümantasyon | Azizhan Kaya | README, mimari, test raporu, final raporu | Tamamlandı |
-| 10 | Halkla ilişkiler | Azizhan Kaya | LinkedIn paylaşım taslağı | Tamamlandı (yayın finalde) |
+| 7–14 | Proje yönetimi | Azizhan Kaya | Tanıtım planı ve performans kaydı düzeni, final raporu | Tamamlandı |
+| 7–14 | Mobil geliştirme | Azizhan Kaya | Flutter projesi, tema, 3 sekmeli kabuk, 24 ekran | Tamamlandı |
+| 7–14 | Mobil geliştirme | Azizhan Kaya | İlan formu, kamera/galeri, harita ile konum seçimi | Tamamlandı |
+| 7–14 | Mobil geliştirme | Azizhan Kaya | Liste, arama, filtreler, ilan haritası | Tamamlandı |
+| 7–14 | Mobil geliştirme | Azizhan Kaya | Mesajlaşma, bildirimler, akıllı eşleştirme, QR etiket | Tamamlandı |
+| 7–14 | Mobil geliştirme | Azizhan Kaya | Görsel kimlik ve iOS arayüz yenilemesi | Tamamlandı |
+| 7–14 | Veri ve sunucu | Azizhan Kaya | SQLite şeması ve SQLite–Firestore eşitleme motoru | Tamamlandı |
+| 7–14 | Veri ve sunucu | Azizhan Kaya | Firebase projesi, güvenlik kuralları, indeksler, Cloud Functions | Tamamlandı |
+| 7–14 | Test ve dokümantasyon | Azizhan Kaya | 370 otomatik test ve 1 uçtan uca test, iki simülatörle elle test | Tamamlandı |
+| 7–14 | Test ve dokümantasyon | Azizhan Kaya | README, mimari, test raporu, ekran görüntüleri | Tamamlandı |
+| 7–14 | Halkla ilişkiler | Azizhan Kaya | Tanıtım ve anlatım videoları, LinkedIn paylaşım taslağı | Tamamlandı |
