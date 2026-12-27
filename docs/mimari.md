@@ -93,7 +93,7 @@ Bu doküman uygulamanın katmanlarını, veri modelini, SQLite–Firebase eşitl
 4. Son çekme zamanı SQLite `settings` tablosunda (`sync.items.lastPull`) tutulur.
 
 **Bağlantı**
-* `connectivity_plus` ile bağlantı izlenir. Çevrimdışıyken listelerin üstünde şerit görünür, bekleyen ilanların yanında bulut simgesi çıkar.
+* Bağlantı, `connectivity_plus` olayları ve düzenli bir internet erişim denemesiyle izlenir ("Wi-Fi bağlı ama internet yok" durumu da yakalanır). Çevrimdışıyken listelerin üstünde şerit görünür, bekleyen ilanların yanında bulut simgesi çıkar.
 * Bağlantı gelince kuyruk otomatik gönderilir.
 * Firestore'un kendi çevrimdışı önbelleği kapatılmıştır; tek önbellek SQLite'tır.
 

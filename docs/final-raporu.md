@@ -75,7 +75,7 @@ Kapsamda olmayan ama eklenenler: favoriler, ilan şikâyeti, ilan paylaşma, ila
 
 | Test | Sayı |
 | --- | --- |
-| Birim + widget testi | 328 |
+| Birim + widget testi | 331 |
 | Uçtan uca test (simülatör + Firebase emülatörü) | 1 senaryo, 8 adım |
 | Güvenlik kuralı testi | 34 |
 | Cloud Functions testi | 5 |

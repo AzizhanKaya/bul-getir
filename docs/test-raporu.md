@@ -7,7 +7,7 @@
 
 | Test türü | Sayı | Sonuç |
 | --- | --- | --- |
-| Birim testleri (`app/test/unit`) | 200 | Geçti |
+| Birim testleri (`app/test/unit`) | 203 | Geçti |
 | Widget testleri (`app/test/widget`) | 128 | Geçti |
 | Uçtan uca entegrasyon testi (`app/integration_test`) | 1 senaryo, 8 adım | Geçti (simülatörde 7 sn) |
 | Firestore güvenlik kuralı testleri (`firebase/test`) | 29 | Geçti |

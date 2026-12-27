@@ -43,6 +43,16 @@ class AppConfig {
   static final RegExp schoolEmailPattern =
       RegExp(r'^[^@\s]+@([a-z0-9-]+\.)*edu\.tr$', caseSensitive: false);
 
+  /// İnternet erişimi bu adreslere kısa bir TCP bağlantısıyla denenir.
+  static const List<({String host, int port})> networkProbeTargets = [
+    (host: 'firestore.googleapis.com', port: 443),
+    (host: '1.1.1.1', port: 443),
+  ];
+
+  /// Erişim denemesi aralığı. Emülatörde (sunum ve test) değişiklik hemen
+  /// görünsün diye sık, gerçek kullanımda pil için seyrektir.
+  static const Duration networkProbeInterval = Duration(seconds: useEmulator ? 2 : 15);
+
   /// Fotoğraflar yüklenmeden önce bu boyuta küçültülür (kota için).
   static const double photoMaxWidth = 1280;
   static const int photoQuality = 70;
